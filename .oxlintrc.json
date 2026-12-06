@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./.aicore/core/tooling/oxlint.base.json"],
+  "options": { "typeAware": true },
+  "env": { "node": true },
+  "plugins": ["node"],
+  "ignorePatterns": ["**/node_modules/**", "**/dist/**", ".aicore/**", ".opencode/**", "output/**", "target/**"]
+}

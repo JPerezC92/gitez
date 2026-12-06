@@ -24,6 +24,17 @@ Two agents exist: **Cipher** (this runtime, primary execution) and **Herald** (`
 - The skill packages under `.agents/skills/` are distributed core content and keep the structure they ship with. They run on Node.js `>=24.12.0` with pnpm; a suite runs with `pnpm --dir .agents/skills/<skill> exec vitest run` — verified for `op-model`: 22 passed.
 - This repository contains no Python.
 
+## Tooling
+
+Adoption of `.aicore/core/tooling/README.md` at the project root, following that document's own procedure (2026-12-06).
+
+- **Formatter** — `biome.json` extends `./.aicore/core/tooling/biome.base.json`. Scope is the project-owned surface only: `.aicore/`, `.agents/` and `.opencode/` are excluded because they are distributed content; `output/`, `target/`, `node_modules/` and `.secrets/` are already excluded through the base's `vcs.useIgnoreFile`. Verified: 5 files checked, no fixes applied.
+- **Linter** — `.oxlintrc.json` extends `./.aicore/core/tooling/oxlint.base.json` with `options.typeAware: true`, `env.node`, the `node` plugin and the project's `ignorePatterns`. Run at adoption: 170 files, 0 diagnostics, 117 rules. Coverage includes the six skill packages' TypeScript read-only; a finding there is reported to the upstream owner and never fixed here.
+- **EditorConfig** — `.editorconfig` is a byte-identical copy of `.aicore/core/tooling/editorconfig` (SHA-256 `215DBC01A8057681570E3F195ED88A47B1321629254F2B3CD3F7F0F5B4DF4F9A`), `root = true` and every canonical section kept.
+- **Commands** — `pnpm format`, `pnpm format:check`, `pnpm lint`, and `pnpm verify` (`format:check` then `lint`; it never writes). `lint:fix` is not declared because it would write to distributed TypeScript, and `typecheck` is not declared because the project owns no TypeScript and no root `tsconfig.json` exists; each skill package carries its own `tsconfig.json` extending `tsconfig.node-direct.json`.
+- **Dependencies** — exact pins `@biomejs/biome` 2.6.8, `oxlint` 1.93.0, `oxlint-tsgolint` 7.0.2007, `typescript` 6.0.3; `pnpm-lock.yaml` is tracked.
+- **Risk** — this is a dependency-surface change: four new devDependencies, all MIT or Apache-2.0, no `preinstall`/`install`/`postinstall`/`prepare` hook, 39 committed integrity entries, `pnpm audit` clean. It installs nothing into the application, touches no Git history and no distributed file; rollback is deleting `package.json`, `pnpm-lock.yaml`, `biome.json`, `.oxlintrc.json` and `node_modules/`.
+
 ## Registers and records
 
 - Known-problem and symptom catalogs (distributed): `.aicore/core/knowledge/diagnostics/problems.md` and `symptoms.md`.
