@@ -11,4 +11,4 @@ gitez binds each GitHub account to one or more root folders. Inside a bound root
 - [ ] R3 — A folders screen lists accounts with their roots and each root's state, and adds or removes a root, applying the git conditional include and the `.envrc` block together.
 - [x] R4 — Removing an account removes its managed `.envrc` blocks, deletes a `.envrc` only when no other content remains, and preserves the `gh` configuration directory.
 - [x] R5 — The generated `.envrc` block resolves a usable path on Windows and on Unix, using `$USERPROFILE` when defined and `$HOME` otherwise.
-- [ ] R6 — The folders screen shows the `direnv allow` command for each root and never reports the directory environment as active.
+- [x] R6 — The folders screen shows the `direnv allow` command for each root and never reports the directory environment as active.

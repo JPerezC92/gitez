@@ -16,7 +16,7 @@ Two agents exist: **Cipher** (this runtime, primary execution) and **Herald** (`
 
 ## Environment and verified checks
 
-- Build: `cargo build --release` — verified, finished successfully. Rust unit tests: `cargo test` — verified 29 passed, 0 failed; they live under `src/` as inline `#[cfg(test)]` modules (`src/ui/add.rs`, `src/git/config.rs`, `src/direnv.rs`, `src/folders.rs`).
+- Build: `cargo build --release` — verified, finished successfully. Rust unit tests: `cargo test` — verified 32 passed, 0 failed; they live under `src/` as inline `#[cfg(test)]` modules (`src/ui/add.rs`, `src/ui/folders.rs`, `src/git/config.rs`, `src/direnv.rs`, `src/folders.rs`).
 - The skill packages under `.agents/skills/` are distributed core content and keep the structure they ship with. They run on Node.js `>=24.12.0` with pnpm; a suite runs with `pnpm --dir .agents/skills/<skill> exec vitest run` — verified for `op-model`: 22 passed.
 - This repository contains no Python.
 

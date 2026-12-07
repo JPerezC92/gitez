@@ -481,3 +481,61 @@ pub fn handle_key(state: &mut FoldersState, key: KeyEvent) -> Result<bool> {
     }
     Ok(false)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ratatui::{backend::TestBackend, Terminal};
+
+    fn populated() -> FoldersState {
+        FoldersState {
+            accounts: vec![AccountView {
+                alias: "personal".to_string(),
+                roots: vec![RootView {
+                    path: PathBuf::from("/srv/work"),
+                    exists: true,
+                    managed: true,
+                }],
+            }],
+            account_cursor: 0,
+            root_cursor: 0,
+            focus_roots: false,
+            mode: Mode::Browse,
+            notice: None,
+            error: None,
+            input: path_input(),
+            account_list: RListState::default(),
+            root_list: RListState::default(),
+        }
+    }
+
+    fn screen_text(state: &mut FoldersState) -> String {
+        let backend = TestBackend::new(100, 30);
+        let mut terminal = Terminal::new(backend).unwrap();
+        terminal.draw(|f| draw(f, state)).unwrap();
+        terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect()
+    }
+
+    #[test]
+    fn renders_each_root_with_its_allow_command() {
+        let mut state = populated();
+        let text = screen_text(&mut state);
+        assert!(text.contains("personal"));
+        assert!(text.contains("/srv/work"));
+        assert!(text.contains("direnv allow /srv/work"));
+    }
+
+    #[test]
+    fn never_claims_the_environment_is_active() {
+        let mut state = populated();
+        let text = screen_text(&mut state).to_lowercase();
+        assert!(text.contains("gitez writes the files"));
+        assert!(!text.contains("active"));
+    }
+}

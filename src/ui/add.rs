@@ -555,9 +555,30 @@ fn validate(state: &AddState) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ratatui::{backend::TestBackend, Terminal};
 
     fn kev(code: KeyCode, mods: KeyModifiers) -> KeyEvent {
         KeyEvent::new(code, mods)
+    }
+
+    #[test]
+    fn done_screen_lists_the_allow_command() {
+        let mut s = AddState::new();
+        s.step = Step::Done;
+        s.public_key = Some("ssh-ed25519 AAAATEST test".to_string());
+        s.folders = vec!["/srv/work".to_string()];
+
+        let backend = TestBackend::new(100, 40);
+        let mut terminal = Terminal::new(backend).unwrap();
+        terminal.draw(|f| draw_done(f, f.area(), &s)).unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content()
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect();
+        assert!(text.contains("direnv allow /srv/work"));
     }
 
     fn type_str(state: &mut AddState, s: &str) {
