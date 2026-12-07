@@ -165,7 +165,6 @@ export function makeCompletedFeature(
 		readonly status?: "active" | "closed";
 		readonly created?: string;
 		readonly verbatimLogHeadings?: boolean;
-		readonly verdict?: "with-commit" | "without-commit" | "absent";
 		readonly firstFailure?: "recorded" | "not-applicable" | "absent";
 	} = {},
 ): string {
@@ -187,15 +186,12 @@ export function makeCompletedFeature(
 		next += 1;
 	};
 	if (options.blocked === true) {
-		push("2026-11-14 — Blocked: independent acceptance is outstanding");
+		push("2026-11-14 — Blocked: the required end-to-end check is outstanding");
 	}
 	if (options.laterEntry === true) {
 		push("2026-11-15 — the prerequisite recorded earlier was resolved");
 	}
 	if (status === "closed") {
-		const verdict = options.verdict ?? "with-commit";
-		if (verdict === "with-commit") push("S1 — independent review: passed at commit abc1234");
-		if (verdict === "without-commit") push("S1 — independent review: passed");
 		const firstFailure = options.firstFailure ?? "recorded";
 		if (firstFailure === "recorded") push("2026-11-19 — First failure: the focused case reproduced the defect");
 		if (firstFailure === "not-applicable")
@@ -225,8 +221,51 @@ export function makeCompletedFeature(
 	].join("\n");
 }
 
-/** A closed feature document that still carries an unfinished task. */
-export function makeClosedFeatureWithUnfinishedTask(): string {
+/**
+ * A feature document whose Log holds exactly the supplied lines.
+ *
+ * The record is created before every date-gated rule took effect and, when closed, carries
+ * the closure shape that rule set expects for such a record, so the only finding a case can
+ * produce is the one under test.
+ */
+export function makeFeatureWithLog(options: {
+	readonly status?: "active" | "closed";
+	readonly taskStatus?: "open" | "done";
+	readonly log: readonly string[];
+	readonly specsBeforeLog?: readonly string[];
+	readonly created?: string;
+}): string {
+	const status = options.status ?? "active";
+	const taskStatus = options.taskStatus ?? (status === "closed" ? "done" : "open");
+	const commit = taskStatus === "done" ? "abc1234" : "pending";
+	const header = [
+		"> **Status:** " + status,
+		"> **Owner:** Cipher (Lead Orchestrator)",
+		`> **Created:** ${options.created ?? "2026-11-14"}`,
+	];
+	if (status === "closed") header.push("> **Closed:** 2026-11-01");
+	return [
+		"# Sample feature",
+		"",
+		...header,
+		"",
+		"## Specs",
+		"",
+		"- S1 — A requirement.",
+		"",
+		...(options.specsBeforeLog ?? []),
+		"## Tasks",
+		"",
+		`- T1 | S1 | route | ${taskStatus} | commit: ${commit}`,
+		"",
+		"## Log",
+		"",
+		...options.log,
+		"",
+	].join("\n");
+}
+
+/** A closed feature document that still carries an unfinished task. */ export function makeClosedFeatureWithUnfinishedTask(): string {
 	return [
 		"# Sample feature",
 		"",

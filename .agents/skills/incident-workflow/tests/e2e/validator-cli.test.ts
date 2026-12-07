@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +29,27 @@ function runValidator(args: string[]) {
 }
 
 describe("incident validator CLI modes", () => {
+	it("checks a sequential isolated working set through authorized collapse", () => {
+		const fixture = createIncidentFixture();
+		const state = join(fixture.analysis, "state.md");
+		const setPhase = (phase: string) => {
+			const text = readFileSync(state, "utf8").replace(/Phase: "[^"]+"/, `Phase: "${phase}"`);
+			writeFileSync(state, text);
+		};
+		setPhase("identify");
+		for (const step of ["identify", "investigate", "synthesize"]) {
+			expect(runValidator([fixture.analysis, "--step", step]).status).toBe(0);
+			setPhase(step);
+			expect(runValidator([fixture.analysis]).status).toBe(0);
+		}
+		expect(runValidator([fixture.ticket, "--pre-close", "--repo-root", fixture.root]).status).toBe(0);
+		rmSync(fixture.analysis, { recursive: true });
+		rmSync(join(fixture.ticket, "response-draft.md"));
+		expect(runValidator([fixture.ticket, "--close-out", "--repo-root", fixture.root]).status).toBe(0);
+		expect(readFileSync(join(fixture.ticket, "screenshots", "response-1", "01_source_entity.png"), "utf8")).toBe(
+			"fixture",
+		);
+	});
 	it("validates a completed analysis by default", () => {
 		const fixture = createIncidentFixture();
 		const result = runValidator([fixture.analysis]);

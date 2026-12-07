@@ -16,11 +16,11 @@ Entity representation and state changes follow C8; data-only records and functio
 
 ## C3 — Application operation
 
-**At L3 (`C11`).** Each application operation is one named business operation exposing a single `execute()`, depends on injected domain ports rather than concrete IO, and is a class in every language: a standalone function never stands in for an L3 operation, however small it is. The class receives its required collaborators through constructor injection. One operation per module or file; its name states a business outcome, and `Service`, `Manager`, `Helper`, `Processor`, and `Util` are not operation names. A composition root or CLI router may wire several operations but must not re-declare an operation class. Enduring invariants and legal transitions belong in the domain, and application-specific orchestration may stay in the operation.
+**At L3 (`C11`).** Each application operation is one named business operation exposing a single `execute()`, depends on injected domain ports rather than concrete IO, and is a class, or the language's equivalent construct, in every language: a standalone function never stands in for an L3 operation, however small it is. It receives its required collaborators through constructor injection or the language's equivalent. One operation per module or file; its name states a business outcome, and `Service`, `Manager`, `Helper`, `Processor`, and `Util` are not operation names. A composition root or CLI router may wire several operations but must not re-declare an operation class. Enduring invariants and legal transitions belong in the domain, and application-specific orchestration may stay in the operation.
 
 **At L1 and L2 (`C11`).** No operation form is imposed. A named business operation may be a function, a module, or a class chosen for the code's own clarity, and it acquires no class, `execute()`, constructor-injection, one-per-file, naming or composition-root obligation from the L3 rule. A level is never applied recursively: within an L3 project, pure helpers, local functions, a one-off auxiliary script and a small utility module remain ordinary code (`C7`) and carry no layer folder or operation class.
 
-**At every level, wherever the responsibility exists.** Class-first never licenses abstraction for its own sake: add no base class, interface, inheritance hierarchy, forwarding service layer or pass-through wrapper without a real polymorphic or behavioural need, and a helper, utility or other module-level function that is not an application operation stays a function. Presentation components, hooks and general-purpose utilities are not application operations and are not made classes by this rule. Business policy belongs to the operation or the domain, never to an adapter, a presentation component or an interface handler (`C4`, `C12`); adapters hold no business policy.
+**At every level, wherever the responsibility exists.** Class-first never licenses abstraction for its own sake: add no base class, interface, inheritance hierarchy, forwarding service layer or pass-through wrapper without a real polymorphic or behavioural need, and a helper, utility or other module-level function that is not an application operation stays a function. Presentation components, presentation bindings and general-purpose utilities are not application operations and are not made classes by this rule. Business policy belongs to the operation or the domain, never to an adapter, a presentation component or an interface handler (`C4`, `C12`); adapters hold no business policy.
 
 **Domain-model classification, at every level where a domain exists.** Data-only boundary and result records and functional domain modules remain valid representations. A data-only record is anemic only when it claims to be the domain model while allowing public mutation and its rules are enforced elsewhere.
 
@@ -141,7 +141,7 @@ None of them justifies L1 or L2 in a project of any size. Where the evidence is 
 
 **At L1 and L2.** A handler may orchestrate external effects directly — read a file, call a service, write output — using whatever libraries the work needs, because no application layer exists to delegate to. The obligation that survives is the separation of the decision from the effect: the rule that decides the outcome lives in a function or module the handler calls, not fused into the effect code, so the decision can be read and verified without the effect. No boundary inversion, port, adapter or injection container is required by this rule, and no additional file, class or wrapper is required for a trivial script.
 
-**Composition.** Constructing a collaborator that crosses an architectural boundary happens only at the composition point the applicable shape designates. A backend or script entry module is one such point, and the frontend shape designates its feature Hook (`F3`); no other module constructs the project's concrete adapters, repositories or operations. An adapter or a handler may construct its own technical helpers.
+**Composition.** Constructing a collaborator that crosses an architectural boundary happens only at the composition point the applicable shape designates. A backend or script entry module is one such point, and the frontend shape designates its composition point (`F3`); no other module constructs the project's concrete adapters, repositories or operations. An adapter or a handler may construct its own technical helpers.
 
 **At every level.** Business policy does not live in interface code; a framework request or response object does not enter domain or application code (`C2`); a transport payload is not serialized inside a business rule or operation (`C6`); no level justifies mixing the two.
 
@@ -193,7 +193,7 @@ A protocol-level JSON-RPC error and an error raised while a tool executes stay d
 
 ### Frontends and other channels
 
-A frontend consumes the API's published contract. When that contract uses JSend, the HTTP client or the mapping boundary that already exists interprets `status` and `data`, and the application validates or types the payload by its established approach; the transport representation is translated into the frontend's own data and error model where that model applies. A component, a Hook and an application operation never receive or return an envelope, and one boundary parses the envelope rather than each component repeating it. `F2` and `F3` stand unchanged; at L1 and L2 a simple API-client function may do the mapping without a new directory, wrapper class or application layer. An existing frontend keeps its current consumption of a published API.
+A frontend consumes the API's published contract. When that contract uses JSend, the HTTP client or the mapping boundary that already exists interprets `status` and `data`, and the application validates or types the payload by its established approach; the transport representation is translated into the frontend's own data and error model where that model applies. A presentation component, its composition point and an application operation never receive or return an envelope, and one boundary parses the envelope rather than each component repeating it. `F2` and `F3` stand unchanged; at L1 and L2 a simple API-client function may do the mapping without a new directory, wrapper class or application layer. An existing frontend keeps its current consumption of a published API.
 
 An internal game operation, a UI event, a state change and an engine callback are not an HTTP API and inherit no HTTP, CLI or MCP convention: they use explicit types or schemas appropriate to their consumers. A game that publishes an HTTP API, a CLI or an MCP tool follows the contract of that external interface.
 
@@ -236,7 +236,7 @@ A newly introduced or intentionally changed external interface is verified at it
 
 ### Where composition happens
 
-Cross-boundary construction happens only at the composition point the applicable shape designates (`C12`). For a backend or a script that is the entry module and its wiring; for the frontend shape it is the feature Hook, which constructs the operation with its concrete service adapter (`F3`). Everywhere else receives ready collaborators. No additional composition layer exists.
+Cross-boundary construction happens only at the composition point the applicable shape designates (`C12`). For a backend or a script that is the entry module and its wiring; for the frontend shape it is the composition point its `F3` designates, which constructs the operation with its concrete service adapter. Everywhere else receives ready collaborators. No additional composition layer exists.
 
 ### Common application kinds at a glance
 
@@ -247,7 +247,7 @@ The Interface responsibility of `C12` is present in each, because each has an ex
 | HTTP API         | The controller and its request/response mapping (_backend_ shape)                |
 | MCP server       | The tool registration, schema validation and result projection (_scripts_ shape) |
 | CLI              | Argument parsing, command dispatch and exit status (_scripts_ shape)             |
-| Frontend         | The feature Hook and component binding (`F3`)                                    |
+| Frontend         | The composition point and component binding (`F3`)                               |
 
 ### Why L1 and L2 do not inherit this
 

@@ -2,8 +2,8 @@
  * Native Node.js entry point reporting ODD task records eligible for retirement.
  *
  * The check is a read-only report. It never deletes, writes or mutates anything:
- * the first actual deletion requires the user's authorization and is executed by
- * the release manager.
+ * authorized deletions are executed by the release manager under the retirement
+ * policy, without separate per-record approval.
  */
 
 import { CheckRetirements } from "#scripts/retirement_check/application/check_retirements.ts";
@@ -15,8 +15,6 @@ import { pathToFileURL } from "node:url";
 
 const USAGE = "usage: retirement_check.ts <tasks-directory> [--as-of YYYY-MM-DD]";
 const AS_OF_FLAG = "--as-of";
-
-export { evaluateRetirement as retirement_eligibility } from "#scripts/retirement_check/domain/rules.ts";
 
 /** The report date, as a `YYYY-MM-DD` calendar date in UTC. */
 export function currentUtcDate(now: Date = new Date()): string {

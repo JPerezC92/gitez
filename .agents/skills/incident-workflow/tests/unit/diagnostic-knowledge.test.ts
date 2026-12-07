@@ -65,6 +65,14 @@ describe("diagnostic knowledge", () => {
 		).toEqual(["KNOWLEDGE-6: P-001 references an unknown symptom: S-99"]);
 	});
 
+	it("reports a problem id defined twice in the local register", () => {
+		expect(
+			checkDiagnosticKnowledge({
+				localProblemRows: makeProblemRows(makeRegisterRow({ id: "P-001" }), makeRegisterRow({ id: "P-001" })),
+			}),
+		).toEqual(["KNOWLEDGE-8: local problem register defines an id twice: P-001"]);
+	});
+
 	it("reports a symptom cell containing a non-identifier segment", () => {
 		expect(
 			checkDiagnosticKnowledge({

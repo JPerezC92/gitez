@@ -6,6 +6,7 @@ import {
 	checkSlaClock,
 	checkStepFilesExist,
 	checkStepSections,
+	checkUnknownConsumption,
 	STEP_FILES,
 	STEP_NAMES,
 } from "#scripts/incident_workflow_pkg/domain/rules.ts";
@@ -34,7 +35,7 @@ export class ValidateAnalysis {
 		}
 		violations.push(...checkKillSwitches(header));
 		const now = this.clock();
-		const warnings = [...existence.warnings];
+		const warnings = [...existence.warnings, ...checkUnknownConsumption(header)];
 		const sla = checkSlaClock(header, now);
 		const concurrent = checkConcurrentSession(header, now);
 		if (sla !== undefined) warnings.push(sla);

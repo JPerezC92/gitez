@@ -1,0 +1,20 @@
+{
+  "name": "gitez",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "oxlint",
+    "verify": "pnpm format:check && pnpm lint"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "oxlint": "1.93.0",
+    "oxlint-tsgolint": "7.0.2007",
+    "typescript": "6.0.3"
+  }
+}

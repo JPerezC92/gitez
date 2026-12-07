@@ -110,4 +110,24 @@ describe("pre-close required analysis files", () => {
 			"PRE-CLOSE-11: cited path is not screenshots/response-<digits>/<filename>: downloads/x.png",
 		);
 	});
+
+	it("discloses the SLA state at readiness without blocking it", () => {
+		const overdue = new ValidatePreClose(() => new Date("2026-01-02T00:00:00Z")).execute(
+			makeSnapshot(),
+			null,
+			{ value: makeHeader({ SLA_due: "2026-01-01T00:00Z" }) },
+			[],
+		);
+		expect(overdue.violations).toEqual([]);
+		expect(overdue.warnings).toContain("SLA-OVERDUE: confirmed deadline has passed");
+
+		const unavailable = new ValidatePreClose(() => new Date("2026-01-01T00:00:00Z")).execute(
+			makeSnapshot(),
+			null,
+			{ value: makeHeader({ SLA_due: "unavailable" }) },
+			[],
+		);
+		expect(unavailable.violations).toEqual([]);
+		expect(unavailable.warnings).toContain("SLA-UNAVAILABLE: no authoritative deadline is available");
+	});
 });

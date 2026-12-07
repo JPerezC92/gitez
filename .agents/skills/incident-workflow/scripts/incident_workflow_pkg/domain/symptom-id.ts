@@ -1,14 +1,14 @@
 /**
  * Symptom identifier grammar.
  *
- * Two namespaces share one `S-` shape: AICore's shared baseline (`S-01`) and a
+ * Two namespaces share one `S-` shape: the shared baseline (`S-01`) and a
  * destination's own classes (`LOCAL:S-01`). A reference is valid only as a
  * complete token, so `LOCAL:S-01` never matches as a bare baseline id and a
  * substring such as `XS-01` never passes. Digit width is open-ended so neither
  * namespace has a forced capacity.
  */
 
-/** AICore-managed baseline class identifier. */
+/** Baseline class identifier managed by the shared core. */
 export const BASELINE_SYMPTOM_ID = /^S-\d{2,}$/;
 
 /** Destination-owned class identifier, scoped to the destination's own register. */

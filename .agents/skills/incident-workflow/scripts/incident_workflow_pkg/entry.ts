@@ -56,7 +56,7 @@ export function runValidator(args: ValidatorArguments, clock: () => Date = () =>
 		const header = stateContent === undefined ? null : parseStateHeader(stateContent, "state.md");
 
 		if (args.mode.kind === "pre-close") {
-			const findings = new ValidatePreClose().execute(snapshot, ticket, header, preCloseRegister!);
+			const findings = new ValidatePreClose(clock).execute(snapshot, ticket, header, preCloseRegister!);
 			const known = knowledge.execute(knowledgeInput());
 			if (
 				!writeFindings({

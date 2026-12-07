@@ -25,6 +25,12 @@ describe("concurrent-session clock", () => {
 		).toEqual([]);
 	});
 
+	it("warns when the header carries seconds, so a documented timestamp form never disables the clock", () => {
+		expect(warningsAt("2026-10-31T12:00:30", new Date(2026, 9, 31, 12, 2, 30, 0))).toContain(
+			"CONCURRENT: another session updated 2 minutes ago (Updated: 2026-10-31T12:00:30)",
+		);
+	});
+
 	it("skips an unfilled placeholder silently", () => {
 		expect(
 			warningsAt("YYYY-MM-DDTHH:MM", new Date(2026, 9, 31, 12, 2, 0, 0)).filter((warning) =>

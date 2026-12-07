@@ -11,6 +11,8 @@ on the folder a repo lives in.
 - List configured accounts
 - Remove an account (cleans SSH config + git includes + keyfiles)
 - Test the SSH connection to GitHub for a given account
+- Migrate HTTPS → SSH (a scrollable guide for switching an existing repo's
+  remote to the SSH alias gitez created)
 
 ## Build
 
@@ -30,6 +32,11 @@ gitez
 
 Use arrow keys (or `j`/`k`) to move, `Enter` to confirm, `Esc` or `q` to go
 back / quit.
+
+The **Migrate HTTPS → SSH** entry opens a read-only guide you scroll with
+`↑`/`↓`. It covers why to switch, how to spot an HTTPS remote, the
+`git remote set-url` command with your gitez alias, and how to verify the
+result. gitez never edits your repositories.
 
 ## How it works
 

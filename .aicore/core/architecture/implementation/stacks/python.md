@@ -5,7 +5,7 @@
 
 ## Applicability and ownership
 
-Applies to Python backend tooling packages, standalone ticket tooling, and exactly assigned feature-scoped skill scripts; not an inferred browser/UI or web-framework architecture (P3). Read `.aicore/core/architecture/implementation/architecture.md`, `.aicore/core/architecture/implementation/shapes/scripts.md`, and, for backend applications, `.aicore/core/architecture/implementation/shapes/backend.md`. Pydantic v2 and client examples below preserve existing reference choices, not destination tool bindings (`.aicore/core/architecture/README.md` → `## Contract boundaries`). Exact-path execution/edit authorization remains runtime-owned. Documentation review does not prove code conformance.
+Applies to Python backend tooling packages, standalone ticket tooling, and exactly assigned feature-scoped skill scripts; not an inferred browser/UI or web-framework architecture (P3). Read the common contract, scripts shape and, for backend applications, backend shape under `.aicore/core/architecture/README.md` → `## Purpose and selection`. Pydantic v2 and client examples below preserve existing reference choices, not destination tool bindings (`.aicore/core/architecture/README.md` → `## Contract boundaries`). Exact-path execution/edit authorization remains runtime-owned. Documentation review does not prove code conformance.
 
 ## Structure and dependency mapping
 
@@ -47,7 +47,7 @@ For C12/C13, the delivery handler and `main.py` are distinct responsibilities: `
 
 ### Deployment zones
 
-- Each backend tooling deployment package is self-contained with its own `__init__.py`. No imports across these packages, including shared-code imports. Within an allowed deployment zone, same-package sibling imports may use `from .sibling import ...`; imports from any other package use absolute package paths. Parent-relative `..` traversal is prohibited. Absolute spelling does not permit otherwise forbidden cross-zone or cross-deployment-package imports (P3, C1).
+- Each backend tooling deployment package is self-contained with its own `__init__.py`. No imports across these packages, including shared-code imports. Within an allowed deployment zone, same-package sibling imports may use `from .sibling import ...`; imports from any other package use absolute package paths. No specifier contains a `..` path segment. Absolute spelling does not permit otherwise forbidden cross-zone or cross-deployment-package imports (P3, C1).
 - Standalone ticket scripts have no `__init__.py`; `sys.path.insert(0, str(ROOT))` plus sibling-name import is the established accepted convention. Ticket and backend tooling zones must not import one another.
 - Feature-scoped skill scripts do not import ticket/backend tooling zones. No `from mcp_servers import ...` cross-zone imports. Feature scope and after-edit reviewer obligations remain runtime-owned.
 - A feature-scoped skill-script package carries `__init__.py` at its package root and in each layer directory. A test-only directory directly under the skill's `scripts/` directory (for example each skill's `scripts/e2e/`) carries none, because the same top-level directory name repeated across skills would shadow another skill's package; a test-only directory nested inside a uniquely named package keeps its initializer, since the parent-qualified name is unique. This is a structural convention, not a packaging or distribution claim.
