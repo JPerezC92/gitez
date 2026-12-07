@@ -1,11 +1,13 @@
 # Folder-scoped GitHub identity
 
-> **Status:** active
+> **Status:** closed
+> **Disposition:** completed
+> **Closed:** 2026-12-07
 > **Owner:** Cipher 🔓 (Lead Orchestrator)
 > **Created:** 2026-12-07
 > **Objective:** Bind each account to one or more root folders so git and `gh` select that account's identity there, with a screen to administer the roots.
-> **Branch:** feat/folders/folder-scoped-identity (local task branch off `main`; no push)
-> **Delivery:** local work-unit commits on `main`; no push, PR or tag authorized
+> **Branch:** feat/folders/folder-scoped-identity
+> **Delivery:** work-unit commits on the task branch; push and one pull request authorized on 2026-12-07
 > **Runner:** `cargo test` and `cargo build --release`
 
 Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) before creating or maintaining this record. Its creation, delivery, change and closure procedures are canonical; this template illustrates their layout, not another policy definition.
@@ -45,7 +47,8 @@ Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) 
 - L13 — Runtime evidence: `cargo run` launched and rendered the home screen, including the new "Manage folders" entry, on this Windows host; the environment cannot inject keystrokes, so the interactive flow could not be driven. Screen rendering is now covered by in-memory backend tests: the folders screen lists each root with its `direnv allow` command and states that gitez only writes files (R6), and the add wizard's Done screen lists the same command. `cargo test` → 32 passed, 0 failed.
 - L15 — Defect reported by the user after running the app: adding `G:\projects-personal\test` to the account that already owns `G:\projects-personal` was accepted, leaving two managed `.envrc` files in one tree. Origin: implementation — the same-account exemption was broader than the identical-root no-op. Escape point: verification — no test covered nesting inside the same account. Fixed by restricting the exemption to the identical root, distinguishing the nesting message from another account's root, and adding a regression test; R2 was reworded to state the no-op explicitly. `cargo test` → 33 passed, 0 failed.
 - L17 — Verification without touching the user's configuration: `src/git/config.rs` gained path-scoped helpers (`add_folder_in`, `remove_folder_in`), exercised on a temporary gitconfig — add, idempotent re-add, second root, remove one — with another account's block preserved. The removal composition is therefore executed; the end-to-end keystroke sequence was not replayed. `cargo test` → 34 passed, 0 failed. R3 is ticked on that evidence; R1 stays unexercised because adding an account writes a real SSH key and cannot be driven from this environment.
-- L18 — Blocked: R1 (adding an account writes the `.envrc` block and the `gh` directory) has no execution evidence. It needs a real account addition — no GitHub account is required, but an SSH keypair and config entries are written — performed by the user in the app. Resolution owner: the user.
+- L18 — R1 deferred by explicit user decision on 2026-12-07: adding an account writes a `.envrc` block and the `gh` directory, but that path creates a real SSH key, so the user chose to publish now instead of exercising it. Durable destination: the next real account addition, tracked by the still-unticked R1 in `odd/features/folder-scoped-github-identity.md`; it is the only unverified requirement and no other requirement is affected.
+- L19 — Close: delivered in six local commits (`cbb407a`, `5440096`, `0aedd91`, `2e2ae87`, `1294b38`, `314f1a2`) on `feat/folders/folder-scoped-identity`; `cargo test` → 34 passed, 0 failed; `cargo build --release` → no warnings; R2–R6 verified, R1 deferred by the user; the durable capability stays `partial` for that single reason. Evidence lives in the committed tests, the Log entries above and the generated pull-request body.
 
 Verbatim request and rule (material scope and acceptance):
 
