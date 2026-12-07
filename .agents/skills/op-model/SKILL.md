@@ -30,20 +30,18 @@ Worked examples for this project — illustrative, not current subscription fact
 - No match `gpt-4o` — no matching usable live entry.
 - Brand/family variant `gpt-5.6` may match `gpt-5.6-terra`, `gpt-5.6-luna`, and `gpt-5.6-sol`.
 
-## Mandatory core
-
-### What I do
+## What I do
 
 Resolve a model name or query against the live `opencode models` output (subscription-filtered), ask via the `question` tool when multiple providers match, and surgically edit `agents.<name>.model` in the project's opencode config. Never invents model names, never picks a provider silently, and only writes models that actually appear in `opencode models`.
 
-### When to use me
+## When to use me
 
 - User wants to set or change the model for an agent (plan, build, or any custom agent): "set plan to <model query>", "make build use <model query>", "use <model query> for plan".
 - User mentions a model name and it needs to resolve to its `provider/model` config form: gpt, glm, deepseek, qwen, kimi, minimax, grok, claude, gemini, or any other model family.
 - User asks which models are available for the config, or wants to know what they can actually use.
 - User asks to pick a model before configuring the project's opencode config file.
 
-### Arguments
+## Arguments
 
 From the user's request, extract:
 
@@ -52,7 +50,7 @@ From the user's request, extract:
 
 If either is missing, collect it with the `question` tool.
 
-#### Argument collection form
+### Argument collection form
 
 | name          | type | validation                                       | trigger      |
 | ------------- | ---- | ------------------------------------------------ | ------------ |
@@ -61,7 +59,7 @@ If either is missing, collect it with the `question` tool.
 
 Use one `question` call when both are missing, or per-missing-field otherwise. The first option is the parsed value when one is available; do not add a manual "Other" option.
 
-### Steps
+## Steps
 
 1. **Parse arguments.** Extract `agent` (default `plan`) and `model query`. Collect missing values via the `question` tool (see Argument collection form).
 
@@ -93,7 +91,7 @@ Use one `question` call when both are missing, or per-missing-field otherwise. T
 
 9. **Report.** State `<agent> → <provider/model> (<human name>). Restart the opencode TUI to apply.` Do NOT commit unless the user explicitly asks.
 
-### Examples
+## Examples
 
 **Ambiguous query → question tool (worked case):** user says "set plan to <model query>".
 
@@ -111,7 +109,7 @@ Use one `question` call when both are missing, or per-missing-field otherwise. T
 
 **Available-models question:** user asks "what models can I use?". Run the lookup script with no query → grouped-by-provider listing of `provider/model` selectors (a cost segment appears only when the source provides a cost), and offer to set one for an agent if the user wants.
 
-### Troubleshooting
+## Troubleshooting
 
 - **Model not in the script output:** it is not present in the live usable output — either absent or its selector line was skipped as unusable (see the next entry). Do NOT write it to the config. Show the closest available names and let the user pick from those instead.
 - **Skipped selector lines or the no-models error:** cause: `opencode models` emitted lines that are not usable `provider/model` selectors. The script skips those lines and keeps valid neighbouring lines; when every line is unusable it reports the truthful no-models error and exits non-zero with no output. Fix: run `opencode models` directly to inspect the raw output (CLI version drift is the usual cause), then resolve the source problem — never proceed on no data and never invent model names.

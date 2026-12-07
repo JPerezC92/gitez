@@ -6,6 +6,7 @@ import {
 	checkSlaClock,
 	checkStepFilesExist,
 	checkStepSections,
+	checkUnknownConsumption,
 	STEP_FILES,
 } from "#scripts/incident_workflow_pkg/domain/rules.ts";
 import type { AnalysisHeader } from "#scripts/incident_workflow_pkg/domain/rules.ts";
@@ -25,7 +26,7 @@ export class ValidateScaffold {
 				violations.push(`MISSING-SECTION: ${filename} is missing ${item}`);
 		}
 		violations.push(...checkKillSwitches(header));
-		const warnings = [...existence.warnings];
+		const warnings = [...existence.warnings, ...checkUnknownConsumption(header)];
 		const now = this.clock();
 		const sla = checkSlaClock(header, now);
 		const concurrent = checkConcurrentSession(header, now);

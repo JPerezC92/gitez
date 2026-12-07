@@ -8,7 +8,7 @@ campaign: "209900"
 campaign_label: C99
 status: in_progress
 issue_type: <issue type>
-created: "2099-01-01"
+created: null # the ticket system's authoritative creation date, or null when it does not expose one
 date_resolved: null
 ticket_url: <ticket system URL>
 connections: []
@@ -61,11 +61,11 @@ analyses:
 
 ## Root Cause
 
-<confirmed root cause — one or two sentences>
+<the confirmed root cause — one or two sentences; or `undetermined` with the applicable scope limitation when the cause was not determined>
 
 ## Solution
 
-<action applied or recommended to resolve>
+<action applied or recommended to resolve; or the escalation for continued investigation, which implies neither a confirmed code or configuration defect nor a required corrective action>
 
 ## Conclusion
 

@@ -65,7 +65,7 @@ describe("scaffold structure checks", () => {
 
 	it("reports a fraction it cannot parse", () => {
 		expect(scaffold(makeHeader({ Hypotheses_outstanding: "many" })).violations).toContain(
-			"KILL-1: cannot parse Hypotheses-outstanding — Expected N/M fraction, got: 'many'",
+			"KILL-1: cannot parse Hypotheses-outstanding — Expected N/M or ?/M fraction, got: 'many'",
 		);
 	});
 
@@ -83,7 +83,19 @@ describe("scaffold structure checks", () => {
 
 	it("reports a query budget it cannot parse", () => {
 		expect(scaffold(makeHeader({ Query_budget: "unknown" })).violations).toContain(
-			"KILL-2: cannot parse Query-budget — Expected N/M fraction, got: 'unknown'",
+			"KILL-2: cannot parse Query-budget — Expected N/M or ?/M fraction, got: 'unknown'",
+		);
+	});
+
+	it("retains an explicitly unknown historical budget without inventing consumption", () => {
+		expect(scaffold(makeHeader({ Query_budget: "?/6" })).violations).toEqual([]);
+		expect(scaffold(makeHeader({ Hypotheses_outstanding: "?/3" })).violations).toEqual([]);
+	});
+
+	it("discloses unknown consumption instead of passing it over in silence", () => {
+		const result = scaffold(makeHeader({ Query_budget: "?/6" }));
+		expect(result.warnings).toContain(
+			"UNKNOWN-CONSUMPTION: Query-budget records unknown historical consumption (?/6); affected further execution stops until the applicable control is established",
 		);
 	});
 });

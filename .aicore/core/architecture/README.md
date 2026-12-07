@@ -4,19 +4,22 @@
 
 These documents describe intended architecture, not verified implementation conformance. Documentation approval does not certify existing application code. Future code adoption/remediation requires separate authorization and evidence.
 
-Read in order:
+Read in order. For routine implementation and architecture-dependent explanation, the section-based route below permits bounded reads, not bounded obligations. Read the applicable owner text before acting; if a responsibility, dependency, cross-reference or material uncertainty emerges, expand the read before continuing. No omitted section ceases to bind. If bounded retrieval is unavailable, read the whole file. Content already current may be reused unless an owner requires a full or fresh read.
 
-0. Before applying a layer, operation or folder obligation, select the project's complexity level (`C11`). L1 and L2 impose no layer folders and no operation class, and every obligation binds only where its responsibility exists. An existing project keeps its approved architecture; nothing here authorizes a migration.
-1. `.aicore/core/architecture/implementation/architecture.md` — complexity levels, common layers, dependencies, ports, operations, the Interface boundary, mapping/composition, failures, serialization, helper semantics, external output contracts, and the diagrams.
-2. Applicable shapes: `.aicore/core/architecture/implementation/shapes/frontend.md`, `.aicore/core/architecture/implementation/shapes/backend.md`, `.aicore/core/architecture/implementation/shapes/scripts.md`. Python backend tooling may select both backend and scripts; a language name is not a shape.
-3. Applicable concrete implementation guide below; it maps rather than replaces the common/shape contract.
-4. `.aicore/core/architecture/testing/architecture.md`, then its selected testing guide under `.aicore/core/architecture/testing/stacks/`. Testing design has its own authority and template; do not infer test rules from implementation examples.
+0. Read `C11` in `.aicore/core/architecture/implementation/architecture.md` before applying a layer, operation or folder obligation. Use an existing project's approved architecture; a new selection follows its evidence, not ODD task classification. Nothing here authorizes a migration.
+1. Read the common contract's applicable `C` sections for the responsibilities and dependencies involved. At every level consider decisions and helpers, boundaries and mapping, failures, serialization, naming and external output. Domain models, records, pure rules, ports, projections, persistence and transactions trigger their applicable `C8` or `C9` text at any level; do not exclude either by level. For `C14`, read its introduction, compatibility/ownership/verification and every affected channel, not unrelated channels. For structure selection or interface movement consult the applicable diagrams.
+2. Read the applicable responsibilities in shapes: `.aicore/core/architecture/implementation/shapes/frontend.md`, `.aicore/core/architecture/implementation/shapes/backend.md`, `.aicore/core/architecture/implementation/shapes/scripts.md`. Python backend tooling may select both backend and scripts; a language name is not a shape.
+3. Read the applicable sections of the concrete implementation guide below, including its applicability, language/import and deployment conventions and the mappings for the responsibilities involved. Layer/operation, domain, persistence, interface, serialization and channel sections apply when their responsibilities exist; the guide maps rather than replaces the common/shape contract.
+4. For test design, edits and verification, read `.aicore/core/architecture/testing/architecture.md`, then applicable documented specifics of the selected testing guide under `.aicore/core/architecture/testing/stacks/`. Testing design has its own authority and template; do not infer test rules from implementation examples. Missing coverage follows that contract's fallback, not another stack's conventions.
 
-| Implementation guide                                                   | Shape                             | Documentation status                              |
-| ---------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------- |
-| `.aicore/core/architecture/implementation/stacks/typescript/react.md`  | Frontend                          | reference                                         |
-| `.aicore/core/architecture/implementation/stacks/typescript/nestjs.md` | Backend                           | reference                                         |
-| `.aicore/core/architecture/implementation/stacks/python.md`            | Scripts; backend where applicable | reference; framework selections remain unselected |
+Architecture and conformance reviews read the complete owner text required for their declared scope, including applicable diagrams and testing; guide authoring and parity assessments retain their full-contract, template, guide and fresh-read gates. This route never relaxes another owner's full or fresh read, approval, execution or review requirement.
+
+| Implementation guide                                                    | Shape                             | Documentation status                              |
+| ----------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------- |
+| `.aicore/core/architecture/implementation/stacks/typescript/react.md`   | Frontend                          | reference                                         |
+| `.aicore/core/architecture/implementation/stacks/typescript/nestjs.md`  | Backend                           | reference                                         |
+| `.aicore/core/architecture/implementation/stacks/typescript/scripts.md` | Scripts                           | reference                                         |
+| `.aicore/core/architecture/implementation/stacks/python.md`             | Scripts; backend where applicable | reference; framework selections remain unselected |
 
 Concrete libraries and aliases preserve reference-architecture choices, not destination tool bindings. The destination selects its tooling in project-owned configuration without weakening the common contract. Follow applicable documented specifics for the concerns they cover; for uncovered concerns, including partial guide coverage or a stack with no applicable guide, apply the agnostic contract and applicable shapes directly. Missing guide coverage alone never blocks implementation or review and never requires creating a guide. Do not import unrelated language/framework rules or infer approval from current code patterns. Execution choices require evidenced project-owned bindings, not an invented runner or convention. A real contradiction, missing authority, or missing evidence needed for a decision still uses the agent runtime's uncertainty route.
 
@@ -25,7 +28,7 @@ Concrete libraries and aliases preserve reference-architecture choices, not dest
 Apply this sequence to implementation and review work. Steps 1–3 establish the setting, step 4 the level, steps 5–7 the placement, and steps 8–10 the checks.
 
 1. Identify whether the task belongs to an existing project or a new project.
-2. Read the project's approved architecture and the applicable AICore contracts.
+2. Read the project's approved architecture and the applicable architecture contracts.
 3. Identify the responsibilities, external boundaries and consumers the task involves.
 4. Evaluate the architecture's complexity and select `L1`, `L2` or `L3` under `C11` — only when the selection is not already fixed by the project's approved architecture.
 5. Select the applicable application shape.
@@ -33,7 +36,7 @@ Apply this sequence to implementation and review work. Steps 1–3 establish the
 7. Place the interface code according to the chosen shape and its approved structure; an independent `interfaces/` folder exists only where `C13` authorizes one.
 8. Prevent business and transport responsibilities from mixing.
 9. Validate the dependency boundaries with focused, proportionate checks.
-10. Document any proposed deviation and request approval before changing an architectural convention.
+10. Document any proposed deviation in the project's own documentation and request approval before changing an architectural convention.
 
 `L1`, `L2` and `L3` are alternatives, not stages: a project does not pass through every level, and step 4 is skipped when an existing project already has an approved structure. Classifying a small artifact is a working judgment and requires no record (`C11`).
 
@@ -43,7 +46,7 @@ Layer duties are defined under `## Content model` in this file. Runtime specs re
 
 Copy `.aicore/core/architecture/implementation/stacks/_template.md` before writing another implementation guide. Keep its heading order and map every C1–C14 obligation and selected shape obligation; explain applicability and language/runtime differences. Unsupported choices remain explicit open decisions, not invented equivalents or unexplained N/A. Proposed guides are not claims of reviewed documentation or implementation conformance.
 
-Never edit a distributed architecture file. A destination may document a different stack in its own guide, copied from `.aicore/core/architecture/implementation/stacks/_template.md` or `.aicore/core/architecture/testing/stacks/_template.md`; an unbound path survives every sync. Guide authoring is an optional documentation extension, not a prerequisite for applying the agnostic fallback.
+Never edit a core-managed architecture file. A destination may document a different stack in its own guide, copied from `.aicore/core/architecture/implementation/stacks/_template.md` or `.aicore/core/architecture/testing/stacks/_template.md`; an unbound path survives every sync. Guide authoring is an optional documentation extension, not a prerequisite for applying the agnostic fallback.
 
 ## Content model
 
@@ -83,6 +86,6 @@ Five duties follow:
 
 ## Testing location transition
 
-The sole testing documents are `.aicore/core/architecture/testing/architecture.md` and `.aicore/core/architecture/testing/stacks/{_template,typescript,python}.md`. The obsolete root compatibility files and their clearance rows are removed. Testing decisions, reviewed guide status, parity, and project-owned selections are preserved; relocation is not a new testing decision or implementation-conformance claim.
+The sole testing documents are `.aicore/core/architecture/testing/architecture.md` and `.aicore/core/architecture/testing/stacks/{_template,typescript,python}.md`. The obsolete root compatibility files are removed. Testing decisions, reviewed guide status, parity, and project-owned selections are preserved; relocation is not a new testing decision or implementation-conformance claim.
 
-New architecture paths arrive with their consumers as one applicable set and require destination-authorized `core-sync init --bind-cleared` enrollment at the selected revision; `apply` alone does not enroll missing or markerless paths.
+New architecture paths arrive with their consumers as one applicable set at the selected revision. A synchronization also binds a newly added whole-file source and creates its absent target; a new missing path is created only by an explicit enrollment.

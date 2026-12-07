@@ -1,29 +1,33 @@
 schema: 1
-core_revision: "c6fe1de8c8c22f5ef4ad85669d21b78b63f2040b"
-root: AGENTS.md
 editor: opencode
 bindings:
-- source: AGENTS.md
-  destinations:
-  - AGENTS.md
 - source: .opencode/opencode.jsonc
   destinations:
   - .opencode/opencode.jsonc
-- source: .aicore/core/knowledge/agents.md
+- source: .aicore/core/knowledge/agent-contract.md
   destinations:
-  - .aicore/core/knowledge/agents.md
+  - .aicore/core/knowledge/agent-contract.md
+- source: .aicore/core/knowledge/agent-rules.md
+  destinations:
+  - .aicore/core/knowledge/agent-rules.md
 - source: .aicore/core/knowledge/agent-workflow.md
   destinations:
   - .aicore/core/knowledge/agent-workflow.md
 - source: .aicore/core/knowledge/release.md
   destinations:
   - .aicore/core/knowledge/release.md
-- source: .aicore/core/knowledge/escalation.md
+- source: .aicore/core/knowledge/git-execution.md
   destinations:
-  - .aicore/core/knowledge/escalation.md
-- source: .aicore/core/knowledge/debt.md
+  - .aicore/core/knowledge/git-execution.md
+- source: .aicore/core/knowledge/pull-request-execution.md
   destinations:
-  - .aicore/core/knowledge/debt.md
+  - .aicore/core/knowledge/pull-request-execution.md
+- source: .aicore/core/knowledge/escalation-policy.md
+  destinations:
+  - .aicore/core/knowledge/escalation-policy.md
+- source: .aicore/core/knowledge/debt-policy.md
+  destinations:
+  - .aicore/core/knowledge/debt-policy.md
 - source: .aicore/core/knowledge/diagnostics/diagnostic-guidance.md
   destinations:
   - .aicore/core/knowledge/diagnostics/diagnostic-guidance.md
@@ -33,9 +37,6 @@ bindings:
 - source: .aicore/core/knowledge/diagnostics/symptoms.md
   destinations:
   - .aicore/core/knowledge/diagnostics/symptoms.md
-- source: .aicore/core/knowledge/architecture-decision-workflow.md
-  destinations:
-  - .aicore/core/knowledge/architecture-decision-workflow.md
 - source: .aicore/core/odd/tasks/_template.md
   destinations:
   - .aicore/core/odd/tasks/_template.md
@@ -45,6 +46,9 @@ bindings:
 - source: .aicore/core/architecture/README.md
   destinations:
   - .aicore/core/architecture/README.md
+- source: .aicore/core/architecture/implementation/architecture-boundaries.svg
+  destinations:
+  - .aicore/core/architecture/implementation/architecture-boundaries.svg
 - source: .aicore/core/architecture/implementation/architecture.md
   destinations:
   - .aicore/core/architecture/implementation/architecture.md
@@ -69,6 +73,9 @@ bindings:
 - source: .aicore/core/architecture/implementation/stacks/typescript/react.md
   destinations:
   - .aicore/core/architecture/implementation/stacks/typescript/react.md
+- source: .aicore/core/architecture/implementation/stacks/typescript/scripts.md
+  destinations:
+  - .aicore/core/architecture/implementation/stacks/typescript/scripts.md
 - source: .aicore/core/architecture/testing/architecture.md
   destinations:
   - .aicore/core/architecture/testing/architecture.md
@@ -81,9 +88,39 @@ bindings:
 - source: .aicore/core/architecture/testing/stacks/typescript.md
   destinations:
   - .aicore/core/architecture/testing/stacks/typescript.md
+- source: .aicore/core/tooling/README.md
+  destinations:
+  - .aicore/core/tooling/README.md
+- source: .aicore/core/tooling/biome.base.json
+  destinations:
+  - .aicore/core/tooling/biome.base.json
+- source: .aicore/core/tooling/editorconfig
+  destinations:
+  - .aicore/core/tooling/editorconfig
+- source: .aicore/core/tooling/oxlint.base.json
+  destinations:
+  - .aicore/core/tooling/oxlint.base.json
+- source: .aicore/core/tooling/tsconfig.base.json
+  destinations:
+  - .aicore/core/tooling/tsconfig.base.json
+- source: .aicore/core/tooling/tsconfig.node-direct.json
+  destinations:
+  - .aicore/core/tooling/tsconfig.node-direct.json
 - source: .agents/skills/git-branch-name/SKILL.md
   destinations:
   - .agents/skills/git-branch-name/SKILL.md
+- source: .agents/skills/code-review/SKILL.md
+  destinations:
+  - .agents/skills/code-review/SKILL.md
+- source: .agents/skills/dependency-review/SKILL.md
+  destinations:
+  - .agents/skills/dependency-review/SKILL.md
+- source: .agents/skills/visual-review/SKILL.md
+  destinations:
+  - .agents/skills/visual-review/SKILL.md
+- source: .agents/skills/instruction-conflict-review/SKILL.md
+  destinations:
+  - .agents/skills/instruction-conflict-review/SKILL.md
 - source: .agents/skills/git-commit/SKILL.md
   destinations:
   - .agents/skills/git-commit/SKILL.md
@@ -168,9 +205,6 @@ bindings:
 - source: .agents/skills/op-agent-creator/references/custom-agent-examples.md
   destinations:
   - .agents/skills/op-agent-creator/references/custom-agent-examples.md
-- source: .agents/skills/op-agent-creator/references/governed-roster-code-reviewer.md
-  destinations:
-  - .agents/skills/op-agent-creator/references/governed-roster-code-reviewer.md
 - source: .agents/skills/op-model/SKILL.md
   destinations:
   - .agents/skills/op-model/SKILL.md
@@ -216,6 +250,9 @@ bindings:
 - source: .agents/skills/op-skill-creator/package.json
   destinations:
   - .agents/skills/op-skill-creator/package.json
+- source: .agents/skills/op-skill-creator/references/_specialized-operations.md
+  destinations:
+  - .agents/skills/op-skill-creator/references/_specialized-operations.md
 - source: .agents/skills/op-skill-creator/scripts/check_markdown_text.ts
   destinations:
   - .agents/skills/op-skill-creator/scripts/check_markdown_text.ts
@@ -354,6 +391,9 @@ bindings:
 - source: .agents/skills/incident-workflow/scripts/validate_incident_workflow.ts
   destinations:
   - .agents/skills/incident-workflow/scripts/validate_incident_workflow.ts
+- source: .agents/skills/incident-workflow/tests/e2e/incident-lifecycle.test.ts
+  destinations:
+  - .agents/skills/incident-workflow/tests/e2e/incident-lifecycle.test.ts
 - source: .agents/skills/incident-workflow/tests/e2e/init-registers-cli.test.ts
   destinations:
   - .agents/skills/incident-workflow/tests/e2e/init-registers-cli.test.ts
@@ -552,6 +592,9 @@ bindings:
 - source: .agents/skills/git-pr-workflow/tests/unit/collect-local-inventory.test.ts
   destinations:
   - .agents/skills/git-pr-workflow/tests/unit/collect-local-inventory.test.ts
+- source: .agents/skills/git-pr-workflow/tests/unit/git-reader-arguments.test.ts
+  destinations:
+  - .agents/skills/git-pr-workflow/tests/unit/git-reader-arguments.test.ts
 - source: .agents/skills/git-pr-workflow/tests/unit/local-inventory-validation.test.ts
   destinations:
   - .agents/skills/git-pr-workflow/tests/unit/local-inventory-validation.test.ts
@@ -606,6 +649,9 @@ bindings:
 - source: .agents/skills/odd-workflow/scripts/feature_validation/infrastructure/filesystem.ts
   destinations:
   - .agents/skills/odd-workflow/scripts/feature_validation/infrastructure/filesystem.ts
+- source: .agents/skills/odd-workflow/scripts/markdown/fences.ts
+  destinations:
+  - .agents/skills/odd-workflow/scripts/markdown/fences.ts
 - source: .agents/skills/odd-workflow/scripts/retirement_check.ts
   destinations:
   - .agents/skills/odd-workflow/scripts/retirement_check.ts
@@ -672,61 +718,30 @@ bindings:
 - source: .agents/skills/odd-workflow/tests/unit/feature-closure.test.ts
   destinations:
   - .agents/skills/odd-workflow/tests/unit/feature-closure.test.ts
+- source: .agents/skills/odd-workflow/tests/unit/feature-disposition.test.ts
+  destinations:
+  - .agents/skills/odd-workflow/tests/unit/feature-disposition.test.ts
+- source: .agents/skills/odd-workflow/tests/unit/feature-fence-structure.test.ts
+  destinations:
+  - .agents/skills/odd-workflow/tests/unit/feature-fence-structure.test.ts
 - source: .agents/skills/odd-workflow/tests/unit/feature-file-validation.test.ts
   destinations:
   - .agents/skills/odd-workflow/tests/unit/feature-file-validation.test.ts
+- source: .agents/skills/odd-workflow/tests/unit/feature-log-identifier.test.ts
+  destinations:
+  - .agents/skills/odd-workflow/tests/unit/feature-log-identifier.test.ts
 - source: .agents/skills/odd-workflow/tests/unit/feature-validation.test.ts
   destinations:
   - .agents/skills/odd-workflow/tests/unit/feature-validation.test.ts
+- source: .agents/skills/odd-workflow/tests/unit/markdown-fences.test.ts
+  destinations:
+  - .agents/skills/odd-workflow/tests/unit/markdown-fences.test.ts
 - source: .agents/skills/odd-workflow/tests/unit/retirement-check.test.ts
   destinations:
   - .agents/skills/odd-workflow/tests/unit/retirement-check.test.ts
 - source: .agents/skills/odd-workflow/tsconfig.json
   destinations:
   - .agents/skills/odd-workflow/tsconfig.json
-- source: .opencode/agents/atrium.md
-  destinations:
-  - .opencode/agents/atrium.md
-- source: .opencode/agents/bastion.md
-  destinations:
-  - .opencode/agents/bastion.md
-- source: .opencode/agents/crucible.md
-  destinations:
-  - .opencode/agents/crucible.md
-- source: .opencode/agents/forge.md
-  destinations:
-  - .opencode/agents/forge.md
 - source: .opencode/agents/herald.md
   destinations:
   - .opencode/agents/herald.md
-- source: .opencode/agents/inquisitor.md
-  destinations:
-  - .opencode/agents/inquisitor.md
-- source: .opencode/agents/investigator.md
-  destinations:
-  - .opencode/agents/investigator.md
-- source: .opencode/agents/ledger.md
-  destinations:
-  - .opencode/agents/ledger.md
-- source: .opencode/agents/lumen.md
-  destinations:
-  - .opencode/agents/lumen.md
-- source: .opencode/agents/quill.md
-  destinations:
-  - .opencode/agents/quill.md
-- source: .opencode/agents/scribe.md
-  destinations:
-  - .opencode/agents/scribe.md
-- source: .opencode/agents/sentinel.md
-  destinations:
-  - .opencode/agents/sentinel.md
-- source: .opencode/agents/vault.md
-  destinations:
-  - .opencode/agents/vault.md
-- source: .opencode/agents/warden.md
-  destinations:
-  - .opencode/agents/warden.md
-- source: .aicore/core/architecture/implementation/architecture-boundaries.svg
-  destinations:
-  - .aicore/core/architecture/implementation/architecture-boundaries.svg
-pending: []

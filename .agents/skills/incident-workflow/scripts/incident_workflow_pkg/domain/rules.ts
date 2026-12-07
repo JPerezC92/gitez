@@ -4,6 +4,8 @@ import type { CloseOutSnapshot } from "./ports.ts";
 export interface AnalysisHeader {
 	readonly Phase: string;
 	readonly SLA_due: string;
+	readonly SLA_start?: string;
+	readonly SLA_basis?: string;
 	readonly Updated: string;
 	readonly Hypotheses_outstanding: string;
 	readonly Query_budget: string;
@@ -37,6 +39,29 @@ export function checkIdentificationVerdict(header: AnalysisHeader): string[] {
 			];
 }
 
+/**
+ * The unknown-consumption disclosures a header carries.
+ *
+ * An unknown total is not a violation — no value is invented — but it is a
+ * condition the affected execution must stop on, so it is reported rather than
+ * passed over in silence.
+ */
+export function checkUnknownConsumption(header: AnalysisHeader): string[] {
+	const disclosures: string[] = [];
+	for (const [field, value] of [
+		["Query-budget", header.Query_budget],
+		["Hypotheses-outstanding", header.Hypotheses_outstanding],
+		["Same-query-reruns", header.Same_query_reruns],
+	] as const) {
+		if (value.trim().startsWith("?")) {
+			disclosures.push(
+				`UNKNOWN-CONSUMPTION: ${field} records unknown historical consumption (${value.trim()}); affected further execution stops until the applicable control is established`,
+			);
+		}
+	}
+	return disclosures;
+}
+
 export function checkKillSwitches(header: AnalysisHeader): string[] {
 	const violations: string[] = [];
 	const checks = [
@@ -63,13 +88,16 @@ export function checkKillSwitches(header: AnalysisHeader): string[] {
 		},
 	];
 	for (const check of checks) {
-		const match = /^(\d+)\/(\d+)$/.exec(check.value.trim());
+		const match = /^(\d+|\?)\/(\d+)$/.exec(check.value.trim());
 		if (match === null) {
 			violations.push(
-				`${check.code}: cannot parse ${check.field} — Expected N/M fraction, got: '${check.value}'`,
+				`${check.code}: cannot parse ${check.field} — Expected N/M or ?/M fraction, got: '${check.value}'`,
 			);
 			continue;
 		}
+		// `?` is unknown consumption: no invented total, and no cap check the
+		// unknown value cannot satisfy. The affected execution stops instead.
+		if (match[1] === "?") continue;
 		const numerator = BigInt(match[1]!);
 		const denominator = check.limit === null ? BigInt(match[2]!) : BigInt(check.limit);
 		if (numerator > denominator) violations.push(`${check.code}: ${check.label} (${numerator} > ${denominator})`);
@@ -95,28 +123,115 @@ function wallClock(date: Date): Date {
 function parseLocalTimestamp(value: string): Date | undefined {
 	const text = value.trim();
 	if (text.includes("<") || text.includes("Y")) return undefined;
-	const match = /^(\d{4})-(\d{1,2})-(\d{1,2})T(\d{1,2}):(\d{1,2})$/.exec(text);
+	const match = /^(\d{4})-(\d{1,2})-(\d{1,2})T(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(text);
 	if (!match) return undefined;
-	const [year, month, day, hour, minute] = match.slice(1).map(Number) as [number, number, number, number, number];
-	const date = new Date(Date.UTC(year, month - 1, day, hour, minute, 0, 0));
+	const [year, month, day, hour, minute] = match.slice(1, 6).map(Number) as [number, number, number, number, number];
+	const second = match[6] === undefined ? 0 : Number(match[6]);
+	const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second, 0));
 	if (
 		date.getUTCFullYear() !== year ||
 		date.getUTCMonth() !== month - 1 ||
 		date.getUTCDate() !== day ||
 		date.getUTCHours() !== hour ||
-		date.getUTCMinutes() !== minute
+		date.getUTCMinutes() !== minute ||
+		date.getUTCSeconds() !== second
 	)
 		return undefined;
 	return date;
 }
 
+function parseOffsetTimestamp(value: string): number | undefined {
+	const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::(\d{2}))?(Z|([+-])(\d{2}):(\d{2}))$/.exec(value);
+	if (!match || parseLocalTimestamp(match[1]!) === undefined) return undefined;
+	if (Number(match[2] ?? "0") > 59 || Number(match[5] ?? "0") > 23 || Number(match[6] ?? "0") > 59) return undefined;
+	const timestamp = Date.parse(value);
+	return Number.isFinite(timestamp) ? timestamp : undefined;
+}
+
+/**
+ * The SLA state a header declares.
+ *
+ * `unavailable` and `not_applicable` are honest representations of a deadline
+ * the destination does not have or does not use; a parsed timestamp is a
+ * confirmed deadline whose elapsed window a start and a supported basis may
+ * measure.
+ */
+type SlaDeadline =
+	| { readonly kind: "unfilled" }
+	| { readonly kind: "unavailable" }
+	| { readonly kind: "not_applicable" }
+	| { readonly kind: "invalid"; readonly reason: string }
+	| {
+			readonly kind: "confirmed";
+			readonly basis: TimeBasis;
+			readonly due: number;
+	  };
+
+/**
+ * The time model a deadline is expressed in.
+ *
+ * `absolute` deadlines carry their own offset, so they name one instant
+ * everywhere. `local` deadlines name a wall-clock instant, which is compared in
+ * wall-clock terms. Elapsed-time percentage monitoring requires absolute
+ * timestamps because local timestamps cannot establish elapsed duration.
+ */
+type TimeBasis = "absolute" | "local";
+
+const OFFSET_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** Read an instant and the basis it is expressed in. */
+function readInstant(text: string): { readonly basis: TimeBasis; readonly instant: number } | undefined {
+	if (OFFSET_TIMESTAMP.test(text)) {
+		const instant = parseOffsetTimestamp(text);
+		return instant === undefined ? undefined : { basis: "absolute", instant };
+	}
+	const local = parseLocalTimestamp(text);
+	return local === undefined ? undefined : { basis: "local", instant: local.getTime() };
+}
+
+/** Read the deadline a header declares, without judging the window it implies. */
+function readSlaDeadline(header: AnalysisHeader): SlaDeadline {
+	const text = header.SLA_due.trim();
+	if (text === "<evidenced deadline, unavailable, or not_applicable>") return { kind: "unfilled" };
+	if (text === "unavailable") return { kind: "unavailable" };
+	if (text === "not_applicable") return { kind: "not_applicable" };
+	const due = readInstant(text);
+	if (due === undefined)
+		return {
+			kind: "invalid",
+			reason: "deadline must be a timestamp, unavailable, or not_applicable",
+		};
+	return { kind: "confirmed", basis: due.basis, due: due.instant };
+}
+
+/** The current instant expressed in the basis a deadline uses. */
+function nowIn(basis: TimeBasis, now: Date): number {
+	return basis === "absolute" ? now.getTime() : wallClock(now).getTime();
+}
+
 export function checkSlaClock(header: AnalysisHeader, now: Date): string | undefined {
-	const due = parseLocalTimestamp(header.SLA_due);
-	const updated = parseLocalTimestamp(header.Updated);
-	if (due === undefined || updated === undefined) return undefined;
-	const window = due.getTime() - updated.getTime();
-	if (window <= 0) return undefined;
-	const remaining = due.getTime() - wallClock(now).getTime();
+	const deadline = readSlaDeadline(header);
+	switch (deadline.kind) {
+		case "unfilled":
+		case "not_applicable":
+			return undefined;
+		case "unavailable":
+			return "SLA-UNAVAILABLE: no authoritative deadline is available";
+		case "invalid":
+			return `SLA-INVALID: ${deadline.reason}`;
+		case "confirmed":
+			break;
+	}
+	const remaining = deadline.due - nowIn(deadline.basis, now);
+	if (remaining <= 0) return "SLA-OVERDUE: confirmed deadline has passed";
+	const startText = header.SLA_start?.trim();
+	const start = startText ? readInstant(startText) : undefined;
+	if (startText && start === undefined) return "SLA-INVALID: start is invalid";
+	if (start && start.basis !== deadline.basis) return "SLA-INVALID: start and deadline must share one time basis";
+	if (start && start.instant >= deadline.due) return "SLA-INVALID: start must precede deadline";
+	if (start === undefined || deadline.basis !== "absolute" || header.SLA_basis !== "elapsed")
+		return "SLA-UNAVAILABLE: percentage monitoring lacks an authoritative start and supported basis";
+	const window = deadline.due - start.instant;
 	const proportion = remaining / window;
 	if (proportion >= 0.25) return undefined;
 	return `SLA-WARN: ${Math.max(remaining / 3_600_000, 0).toFixed(1)} hours remaining (${(proportion * 100).toFixed(0)}% of window left)`;

@@ -2,8 +2,8 @@
  * Symptom catalog reading.
  *
  * A catalog is a Markdown table whose first column holds symptom identifiers.
- * AICore's managed catalog and a destination's own catalog share this reader,
- * so both are validated by one rule set. The reader reports duplicate
+ * The shared core's managed catalog and a destination's own catalog share this
+ * reader, so both are validated by one rule set. The reader reports duplicate
  * definitions rather than picking a winner.
  */
 

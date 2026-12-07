@@ -9,7 +9,14 @@
 <!-- Ticket references in headings and prose use <a href="verified ticket URL">ticket label</a>.
      Missing a required verified URL blocks drafting; never guess a URL.
      For each image, cite (ver ImagenN), then place its bold caption immediately
-     above <img src="verified remote image URL" alt="caption"> at the chosen position.
+     above <img src="verified remote image URL" alt="caption">.
+     Write the payload in prose first: prose is the default medium, and an image
+     supports it rather than replacing it. Place the images after the prose,
+     preferably at the end of the payload, so the reader meets the evidence
+     after the explanation. Ending with the images is a preference, not a rule:
+     when a long response would otherwise separate the reader from the reference,
+     the author may deliberately place an image earlier, and that choice is theirs
+     to make and to explain in the draft.
      The caption MUST start with the marker label and match it, e.g.
      **Imagen1 — El detalle del pedido muestra el artículo** — the label is the
      visible counterpart of (ver Imagen1); alt text is not rendered, so it is not
@@ -33,4 +40,4 @@
 
 ## Self-audit
 
-<Quill 🪶 (Note Drafter) writes PASS/FAIL block on every draft return>
+<The response author writes PASS/FAIL block on every draft return>

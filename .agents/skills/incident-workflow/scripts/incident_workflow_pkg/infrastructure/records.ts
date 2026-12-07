@@ -67,6 +67,12 @@ export function parseStateHeader(content: string, source: string): ParsedRecord<
 			value: {
 				Phase: scalarText(data.Phase, "Phase", source),
 				SLA_due: scalarText(data["SLA-due"], "SLA-due", source),
+				...(Object.hasOwn(data, "SLA-start")
+					? { SLA_start: scalarText(data["SLA-start"], "SLA-start", source) }
+					: {}),
+				...(Object.hasOwn(data, "SLA-basis")
+					? { SLA_basis: scalarText(data["SLA-basis"], "SLA-basis", source) }
+					: {}),
 				Updated: scalarText(data.Updated, "Updated", source),
 				Hypotheses_outstanding: scalarText(data["Hypotheses-outstanding"], "Hypotheses-outstanding", source),
 				Query_budget: scalarText(data["Query-budget"], "Query-budget", source),

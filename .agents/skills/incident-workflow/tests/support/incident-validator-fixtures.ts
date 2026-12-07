@@ -11,7 +11,9 @@ import { readProblemRows } from "#scripts/incident_workflow_pkg/infrastructure/r
 export function makeHeader(overrides: Partial<AnalysisHeader> = {}): AnalysisHeader {
 	return {
 		Phase: "synthesize",
-		SLA_due: "2099-01-01T00:00",
+		SLA_due: "2099-01-01T00:00Z",
+		SLA_start: "2000-01-01T00:00Z",
+		SLA_basis: "elapsed",
 		Updated: "2000-01-01T00:00",
 		Hypotheses_outstanding: "0/3",
 		Query_budget: "0/6",
@@ -110,7 +112,9 @@ export function createIncidentFixture(root: string, citation = "screenshots/resp
 		[
 			"---",
 			'Phase: "synthesize"',
-			'SLA-due: "2099-01-01T00:00"',
+			'SLA-due: "2099-01-01T00:00Z"',
+			'SLA-start: "2000-01-01T00:00Z"',
+			'SLA-basis: "elapsed"',
 			'Updated: "2000-01-01T00:00"',
 			'Hypotheses-outstanding: "0/3"',
 			'Query-budget: "0/6"',
@@ -286,7 +290,9 @@ export function checkDiagnosticKnowledge(overrides: Partial<DiagnosticKnowledgeI
 		[
 			"---",
 			'Phase: "synthesize"',
-			'SLA-due: "2099-01-01T00:00"',
+			'SLA-due: "2099-01-01T00:00Z"',
+			'SLA-start: "2000-01-01T00:00Z"',
+			'SLA-basis: "elapsed"',
 			`Updated: "${stamp}"`,
 			'Hypotheses-outstanding: "0/3"',
 			'Query-budget: "0/6"',

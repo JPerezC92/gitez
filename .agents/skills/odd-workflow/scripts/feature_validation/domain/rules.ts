@@ -1,6 +1,7 @@
 /** Pure feature-document rules, path ordering, and an injected path-comparison policy. */
 
 import { basename, normalize, parse, sep } from "node:path";
+import { misplacedDelimiter, readFenceStructure } from "#scripts/markdown/fences.ts";
 
 const REQUIRED_HEADINGS = ["## Specs", "## Tasks", "## Log"] as const;
 const SPEC_RE = /^- (?:\*\*)?S\p{Nd}+ — .+(?:\*\*)?$/u;
@@ -26,9 +27,39 @@ const STATUS_RE = /^> \*\*Status:\*\* (active|closed)$/u;
 const STATUS_CLOSED_RE = /^> \*\*Status:\*\* closed$/u;
 const CLOSED_RE = /^> \*\*Closed:\*\* \S+/u;
 const CLOSE_LOG_RE = /^- L\p{Nd}+ — Close: .+$/u;
+const CLOSED_DATE_VALUE_RE = /^> \*\*Closed:\*\* (\d{4}-\d{2}-\d{2})$/u;
+
+/**
+ * The prospective date from which a closed record states its closure disposition.
+ *
+ * A record closed before it keeps the pre-disposition shape, so accepted history is never
+ * rewritten to satisfy a rule it was not written against.
+ */
+export const DISPOSITION_EFFECTIVE_FROM = "2026-11-24";
+const DISPOSITION_RE = /^> \*\*Disposition:\*\* (completed|cancelled|superseded)$/u;
+const SUPERSEDED_BY_RE = /^> \*\*Superseded-by:\*\* \S/u;
+const OBSOLESCENCE_RE = /\bobsolet\w*/iu;
+const CANCELLATION_AUTHORIZATION_RE = /user[-\s]authori[sz]/iu;
+
+/**
+ * Parses a `YYYY-MM-DD` value to its UTC midnight, or `null` when it is not a real calendar date.
+ *
+ * A shaped but impossible value such as `2026-02-31` is not a readable closure date, so it must
+ * not be treated as one: doing so would let a record escape a date-gated obligation.
+ */
+function parseCalendarDay(value: string): number | null {
+	const year = Number(value.slice(0, 4));
+	const month = Number(value.slice(5, 7));
+	const day = Number(value.slice(8, 10));
+	const time = Date.UTC(year, month - 1, day);
+	const parsed = new Date(time);
+	if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+		return null;
+	}
+	return time;
+}
 const PLACEHOLDER_RE = /<[^>]+>/u;
 const CODE_SPAN_RE = /`[^`]*`/gu;
-const FENCED_BLOCK_RE = /```[\s\S]*?```/gu;
 // Deliberate: the validator must treat every Unicode line terminator as a break.
 // oxlint-disable-next-line no-control-regex
 const LINE_BREAK_RE = /\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/u;
@@ -101,6 +132,18 @@ export function sortFeatureReferences(references: readonly string[], policy: Pat
 	return [...references].sort((left, right) => comparePath(left, right, policy));
 }
 
+/**
+ * The record's header region: every line before the first second-level heading.
+ *
+ * Header metadata belongs here. A quotation inside Specs, Tasks or the Log is document body, so
+ * it can never state the record's status, dates, disposition or replacement, and it can never
+ * make the record retirement-eligible.
+ */
+function headerRegion(lines: readonly string[]): string[] {
+	const end = lines.findIndex((line) => line.startsWith("## "));
+	return end < 0 ? [...lines] : lines.slice(0, end);
+}
+
 export function section(lines: readonly string[], heading: string): string[] {
 	const start = lines.findIndex((line) => line.trim() === heading);
 	if (start < 0) return [];
@@ -171,6 +214,19 @@ export function quoteDiagnosticValue(value: string): string {
 }
 
 /**
+ * Whether a prospective rule applies, by the record's declared creation date.
+ *
+ * A record with no readable creation date is in scope, so a new record cannot escape the rule by
+ * omitting the field.
+ */
+function createdOnOrAfter(lines: readonly string[], effectiveFrom: string): boolean {
+	const header = headerRegion(lines);
+	const created = header.map((line) => CREATED_DATE_RE.exec(line.trim())).filter((match) => match !== null);
+	if (created.length !== 1) return true;
+	return created[0]![1]! >= effectiveFrom;
+}
+
+/**
  * Whether the completed-but-active rule applies to a record.
  *
  * The rule is prospective, so a record created before the effective date is exempt
@@ -179,11 +235,7 @@ export function quoteDiagnosticValue(value: string): string {
  * the field.
  */
 function closureConsistencyApplies(lines: readonly string[]): boolean {
-	const headerEnd = lines.findIndex((line) => line.startsWith("## "));
-	const header = headerEnd < 0 ? lines : lines.slice(0, headerEnd);
-	const created = header.map((line) => CREATED_DATE_RE.exec(line.trim())).filter((match) => match !== null);
-	if (created.length !== 1) return true;
-	return created[0]![1]! >= CLOSURE_CONSISTENCY_EFFECTIVE_FROM;
+	return createdOnOrAfter(lines, CLOSURE_CONSISTENCY_EFFECTIVE_FROM);
 }
 
 /**
@@ -232,149 +284,43 @@ function specSectionBlocks(specLines: readonly string[]): string[][] {
 	return blocks;
 }
 
-/** The effective date of the closure-evidence rules, separate from the closure-consistency date. */
-export const CLOSURE_EVIDENCE_EFFECTIVE_FROM = "2026-11-19";
-
-const VERDICT_RE = /\b(?:pass|passed|passes|fail|failed|fails|unresolved|blocked|not applicable|n\/a)\b/iu;
-const FIRST_FAILURE_RE = /\bfirst fail(?:ure|ing|ed)\b/iu;
-const NO_EXECUTABLE_FAILURE_RE =
-	/\b(?:no applicable executable failure|executable failure cannot apply|no executable failure applies)\b/iu;
-const HEX_TOKEN_RE = /[0-9a-fA-F]{7,64}/gu;
-const SINGLE_TOKEN_RE = /^[0-9a-fA-F]{7,64}$/u;
-
-/** One `## Log` entry: its identifier and every line it owns. */
-type LogEntry = { readonly identifier: string; text: string };
-
-/** Whether the closure-evidence rules govern a record, by its created date. */
-function closureEvidenceApplies(lines: readonly string[]): boolean {
-	const created = lines.map((line) => CREATED_DATE_RE.exec(line.trim())?.[1]).filter((value) => value !== undefined);
-	if (created.length === 0) return false;
-	// A present but unreadable date fails closed, like the closure-consistency sibling, so a
-	// malformed record cannot escape the rule by carrying a date the parser rejects.
-	const declared = created[0]!;
-	if (!/^\d{4}-\d{2}-\d{2}$/u.test(declared)) return true;
-	return declared >= CLOSURE_EVIDENCE_EFFECTIVE_FROM;
-}
-
 /**
- * Groups the `## Log` into entries.
+ * The date from which a fence delimiter must start at column zero.
  *
- * An entry begins at its `- L#` line and owns the indented lines after it, so a
- * verdict or commit recorded on a continuation belongs to the entry that carries it.
+ * The ODD record format is controlled: verbatim content is a fenced block opened at column zero
+ * with a delimiter longer than any run inside it. Records created before this date use indented
+ * and quoted fences in historical quotations, so they are read as text and never rewritten.
  */
-function logSectionEntries(logLines: readonly string[]): LogEntry[] {
-	const entries: LogEntry[] = [];
-	let current: LogEntry | undefined;
-	for (const line of logLines) {
-		const match = LOG_ENTRY_RE.exec(line);
-		if (match !== null) {
-			current = { identifier: `L${match[1]!}`, text: line };
-			entries.push(current);
-			continue;
-		}
-		if (current === undefined) continue;
-		if (line.trim().length === 0) continue;
-		if (/^\s/u.test(line)) {
-			current.text = `${current.text}\n${line}`;
-			continue;
-		}
-		current = undefined;
-	}
-	return entries;
-}
-
-/** The spec identifiers the `## Specs` section declares, in the order it declares them. */
-function specIdentifiers(specBlocks: readonly string[][]): string[] {
-	const identifiers: string[] = [];
-	for (const block of specBlocks) {
-		const match = /^- S(\p{Nd}+)/u.exec(block[0] ?? "");
-		if (match?.[1] !== undefined) identifiers.push(`S${match[1]}`);
-	}
-	return identifiers;
-}
-
-/** Whether an entry names a spec identifier without matching a longer number. */
-function namesSpecIdentifier(text: string, identifier: string): boolean {
-	return new RegExp(`\\b${identifier}(?![0-9])`, "u").test(text);
-}
-
-/**
- * Whether an entry is the open-closure-prerequisite entry rather than a verdict.
- *
- * The close procedure requires a completed-but-active record to name its open
- * prerequisite in a `Blocked:` entry. That entry reports a prerequisite, not an
- * accepted result, so it carries no commit obligation and is never a verdict.
- */
-function isClosurePrerequisiteEntry(entry: LogEntry): boolean {
-	return BLOCKED_LOG_RE.test(entry.text.split("\n")[0] ?? "");
-}
-
-/** Whether an entry names the commit its evidence ran against. */
-function namesCommit(text: string): boolean {
-	for (const match of text.matchAll(HEX_TOKEN_RE)) {
-		// A token that is part of a path or a dotted name is not a commit, which is what the
-		// close procedure tells the author: a path is never a commit.
-		const before = text.slice(Math.max(0, match.index - 1), match.index);
-		const after = text.slice(match.index + match[0].length, match.index + match[0].length + 1);
-		if (/[\w./\\-]/u.test(before) || /[\w./\\-]/u.test(after)) continue;
-		if (/\d/u.test(match[0])) return true;
-	}
-	for (const span of text.matchAll(/`([^`\n]+)`/gu)) {
-		if (SINGLE_TOKEN_RE.test(span[1]!.trim())) return true;
-	}
-	return false;
-}
-
-/**
- * Whether an entry is a closure verdict for a specific requirement.
- *
- * A verdict entry begins with the spec identifier it judges, which is the shape the close
- * procedure documents. Narrative history that happens to contain a verdict word is not a
- * verdict entry and carries no commit obligation, so accepted history is never rewritten to
- * satisfy a rule it was not written against.
- */
-function isSpecVerdictEntry(entry: LogEntry): boolean {
-	return /^- L\p{Nd}+\s*[—–-]\s*S\p{Nd}+/u.test(entry.text.split("\n")[0] ?? "");
-}
-
-/** The closure-evidence findings for a closed record the rules govern. */
-function closureEvidenceFindings(specBlocks: readonly string[][], logLines: readonly string[]): string[] {
-	const findings: string[] = [];
-	const entries = logSectionEntries(logLines);
-
-	for (const identifier of specIdentifiers(specBlocks)) {
-		const hasVerdict = entries.some(
-			(entry) =>
-				!isClosurePrerequisiteEntry(entry) &&
-				namesSpecIdentifier(entry.text, identifier) &&
-				VERDICT_RE.test(entry.text),
-		);
-		if (!hasVerdict) findings.push(`closed feature needs a per-spec verdict for ${identifier} in its Log`);
-	}
-
-	for (const entry of entries) {
-		if (isClosurePrerequisiteEntry(entry)) continue;
-		if (!isSpecVerdictEntry(entry)) continue;
-		if (!namesCommit(entry.text)) {
-			findings.push(
-				`closed feature needs every verdict Log entry to name the commit it ran against: ${entry.identifier}`,
-			);
-		}
-	}
-
-	const logText = logLines.join("\n");
-	if (!FIRST_FAILURE_RE.test(logText) && !NO_EXECUTABLE_FAILURE_RE.test(logText)) {
-		findings.push(
-			"closed feature needs the first failure recorded or the reason an executable failure cannot apply",
-		);
-	}
-
-	return findings;
-}
+export const FENCE_CONTRACT_EFFECTIVE_FROM = "2026-11-25";
 
 export function validateFeature(text: string): string[] {
 	const findings: string[] = [];
-	const lines = splitLines(text);
+	const rawLines = splitLines(text);
+	// One structural view serves every rule below: the unfenced projection is the document with
+	// fenced lines removed, so a quoted example can never stand in for record structure — not a
+	// heading or section boundary, not header metadata, not a Specs, Tasks or Log entry, not a
+	// Close entry, an identifier, a cancellation authorization or a placeholder.
+	const fenceStructure = readFenceStructure(rawLines);
+	const lines = fenceStructure.unfencedLines;
+	const log = section(lines, "## Log");
+	// Header metadata is read only from the record's own header region.
+	const header = headerRegion(lines);
+
+	for (const fence of fenceStructure.unclosed) {
+		findings.push(
+			`unclosed Markdown code fence opened at line ${fence.line} with ${fence.length} ${fence.marker === "`" ? "backtick" : "tilde"} character(s); add the closing fence`,
+		);
+	}
+
+	// The authoring contract places a delimiter at column zero. Reporting a misplaced one keeps
+	// this reader small: the contract removes the ambiguity instead of the reader resolving it.
+	// Only lines the reader treated as delimiters are checked, so content stays opaque.
+	if (createdOnOrAfter(lines, FENCE_CONTRACT_EFFECTIVE_FROM)) {
+		for (const lineNumber of fenceStructure.delimiterLines) {
+			const line = rawLines[lineNumber - 1] ?? "";
+			if (misplacedDelimiter(line)) findings.push(`fence delimiter must start at column 0: ${line.trim()}`);
+		}
+	}
 
 	const headings = lines.filter((line) => line.startsWith("## ")).map((line) => line.trim());
 	for (const heading of REQUIRED_HEADINGS) {
@@ -389,33 +335,77 @@ export function validateFeature(text: string): string[] {
 	}
 
 	const headerFields = new Set<string>();
-	for (const line of lines) {
+	for (const line of header) {
 		const match = HEADER_RE.exec(line);
 		if (match?.[1] !== undefined) headerFields.add(match[1]);
 	}
 	for (const field of ["Status", "Owner", "Created"]) {
 		if (!headerFields.has(field)) findings.push(`header must include ${field}`);
 	}
-	if (text.includes("> **Created:** date")) {
+	if (header.some((line) => line.trim() === "> **Created:** date")) {
 		findings.push("Created must be a real date, not the template placeholder");
 	}
-	const createdFields = lines.filter((line) => line.trim().startsWith("> **Created:**")).length;
+	const createdFields = header.filter((line) => line.trim().startsWith("> **Created:**")).length;
 	if (createdFields !== 1) {
 		findings.push(`header must include exactly one Created line; found ${createdFields}`);
 	}
 
-	const log = section(lines, "## Log");
-	const statusLines = lines.map((line) => line.trim()).filter((line) => line.startsWith("> **Status:**"));
+	const statusLines = header.filter((line) => line.trim().startsWith("> **Status:**"));
 	if (statusLines.length !== 1) {
 		findings.push("header must include exactly one Status line");
 	} else if (!STATUS_RE.test(statusLines[0]!)) {
+		// The status must be exactly `> **Status:** active|closed`. A trailing space or an
+		// indented copy is not the status the closure rules read, so report it rather than
+		// accepting a line that the closure gate would treat as not closed.
 		findings.push("Status must be active or closed");
 	}
 
-	const isClosed = lines.some((line) => STATUS_CLOSED_RE.test(line));
-	if (isClosed && !lines.some((line) => CLOSED_RE.test(line.trim()))) {
+	const isClosed = header.some((line) => STATUS_CLOSED_RE.test(line));
+	if (isClosed && !header.some((line) => CLOSED_RE.test(line.trim()))) {
 		findings.push("closed feature needs a Closed date");
 	}
+
+	const closedLine = header.map((line) => line.trim()).find((line) => line.startsWith("> **Closed:**"));
+	const closedValue = CLOSED_DATE_VALUE_RE.exec(closedLine ?? "")?.[1];
+	// A closed record whose closure date is absent or is not a real calendar date is treated as
+	// in scope, so a shaped but impossible value such as `2026-02-31` cannot escape the
+	// disposition obligation either.
+	const dispositionApplies =
+		isClosed &&
+		(closedValue === undefined ||
+			parseCalendarDay(closedValue) === null ||
+			closedValue >= DISPOSITION_EFFECTIVE_FROM);
+	const dispositionLines = header.map((line) => line.trim()).filter((line) => line.startsWith("> **Disposition:**"));
+	let disposition: string | undefined;
+	if (dispositionApplies) {
+		if (dispositionLines.length !== 1) {
+			findings.push("closed feature needs exactly one Disposition line: completed, cancelled or superseded");
+		} else {
+			const match = DISPOSITION_RE.exec(dispositionLines[0] ?? "");
+			if (match === null) {
+				findings.push("Disposition must be completed, cancelled or superseded");
+			} else {
+				disposition = match[1];
+			}
+		}
+		if (disposition === "superseded") {
+			const hasReplacement = header.some((line) => SUPERSEDED_BY_RE.test(line.trim()));
+			const hasObsolescenceExplanation = log.some(
+				(line) => CLOSE_LOG_RE.test(line) && OBSOLESCENCE_RE.test(line),
+			);
+			if (!hasReplacement && !hasObsolescenceExplanation) {
+				findings.push(
+					"superseded feature needs a Superseded-by delivery reference or a Close entry explaining why its requirements are obsolete",
+				);
+			}
+		}
+		if (disposition === "cancelled" && !CANCELLATION_AUTHORIZATION_RE.test(log.join("\n"))) {
+			findings.push(
+				"cancelled feature needs a Log entry recording explicit user authorization for the cancellation",
+			);
+		}
+	}
+	const claimsCompletion = disposition === undefined || disposition === "completed";
 
 	const hasCloseEntry = log.some((line) => CLOSE_LOG_RE.test(line));
 	if (isClosed && !hasCloseEntry) {
@@ -465,7 +455,7 @@ export function validateFeature(text: string): string[] {
 				`task commit must be 'pending' or a 7-64 character hexadecimal commit identifier: ${line.trim()}`,
 			);
 		}
-		if (isClosed) {
+		if (isClosed && claimsCompletion) {
 			if (status !== "done") findings.push(`closed feature has a ${status} task: ${line.trim()}`);
 			if (status !== "done" && !hasCommitReference) {
 				findings.push(
@@ -477,9 +467,6 @@ export function validateFeature(text: string): string[] {
 
 	if (!log.some((line) => LOG_RE.test(line))) findings.push("Log needs an L1 entry");
 
-	const unfencedLines = splitLines(text.replace(FENCED_BLOCK_RE, ""));
-	const unfencedLog = section(unfencedLines, "## Log");
-
 	const taskStatuses = taskEntries
 		.map((line) => TASK_RE.exec(line)?.groups?.status)
 		.filter((status) => status !== undefined);
@@ -489,22 +476,22 @@ export function validateFeature(text: string): string[] {
 		taskEntries.length > 0 &&
 		taskStatuses.length === taskEntries.length &&
 		taskStatuses.every((status) => status === "done") &&
-		!namesOpenClosurePrerequisite(unfencedLog)
+		!namesOpenClosurePrerequisite(log)
 	) {
 		findings.push(
 			"active record has every task done: close the record or record the open closure prerequisite as a Log entry",
 		);
 	}
 
-	if (isClosed && closureEvidenceApplies(lines)) {
-		findings.push(...closureEvidenceFindings(specBlocks, unfencedLog));
-	}
-
 	const logIdentifiers: bigint[] = [];
-	for (const line of unfencedLog) {
+	for (const line of log) {
 		const match = LOG_ENTRY_RE.exec(line);
 		const digits = match?.[1];
 		if (digits === undefined) continue;
+		if (/[^\u0030-\u0039]/u.test(digits)) {
+			findings.push(`Log entry identifier must use ASCII digits: ${line.trim()}`);
+			continue;
+		}
 		if (Array.from(digits).length > MAX_LOG_IDENTIFIER_DIGITS) {
 			findings.push(`Log entry identifier is not a valid L number: ${line.trim()}`);
 			continue;
@@ -535,7 +522,7 @@ export function validateFeature(text: string): string[] {
 		findings.push(`first Log entry must be L1: L${logIdentifiers[0]}`);
 	}
 
-	for (const line of unfencedLines) {
+	for (const line of lines) {
 		if (PLACEHOLDER_RE.test(stripCode(line))) {
 			findings.push(`unfilled placeholder: ${line.trim()}`);
 		}

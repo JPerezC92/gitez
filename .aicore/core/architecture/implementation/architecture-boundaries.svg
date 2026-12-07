@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 925" width="100%" role="img" aria-labelledby="diagram-title diagram-description">
   <!--
-    AICore architecture boundaries — documentation illustration.
+    Architecture boundaries — documentation illustration.
     Scope: L3 only. Illustrates C1, C2, C3, C4, C8, C9, C11, C12, C13.
     The normative Markdown contracts govern when the figure and text differ.
     Colored concentric boundaries express responsibilities, NOT directory hierarchy.
@@ -9,7 +9,7 @@
     because an arrow invites an import that no rule requires. Formal dependency
     edges live in the Mermaid deployment diagrams in implementation/architecture.md.
   -->
-  <title id="diagram-title">AICore L3 Clean Architecture boundaries</title>
+  <title id="diagram-title">L3 Clean Architecture boundaries</title>
   <desc id="diagram-description">Domain is central, surrounded by Application. Infrastructure and the optionally separated Interfaces responsibility are shown as independent sibling outer arcs at the same radius, so neither contains or depends on the other. Four explanatory panels list each boundary's purpose, examples, and exclusions. A note lists the allowed inward dependency directions and states that no dependency is mandatory for every module. Interface modules and infrastructure adapters never depend on each other. L1 and L2 are outside the scope of this diagram, and the rings show architectural responsibility rather than directory hierarchy.</desc>
 
   <rect width="1180" height="925" rx="20" fill="#F7F9FC"/>
