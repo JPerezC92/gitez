@@ -541,12 +541,21 @@ fn validate(state: &AddState) -> Result<()> {
     for folder in &state.folders {
         let path = PathBuf::from(folder.trim());
         if let Some((owner, other)) = folders::conflict_for(&path, alias, &registered) {
-            return Err(eyre!(
-                "'{}' overlaps '{}', which belongs to account '{}': a root folder belongs to one account",
-                path.display(),
-                other.display(),
-                owner
-            ));
+            let reason = if owner == alias {
+                format!(
+                    "'{}' nests inside the root '{}': roots never nest",
+                    path.display(),
+                    other.display()
+                )
+            } else {
+                format!(
+                    "'{}' overlaps '{}', which belongs to account '{}': a root folder belongs to one account",
+                    path.display(),
+                    other.display(),
+                    owner
+                )
+            };
+            return Err(eyre!("{reason}"));
         }
     }
     Ok(())

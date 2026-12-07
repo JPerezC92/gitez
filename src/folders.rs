@@ -42,7 +42,9 @@ pub fn same(a: &Path, b: &Path) -> bool {
     components(a) == components(b)
 }
 
-/// First registered root that conflicts with `candidate`.
+/// First registered root that conflicts with `candidate`: a nested root, or a
+/// root of another account. Re-adding the identical root to the account that
+/// already owns it stays a no-op.
 pub fn conflict_for<'a>(
     candidate: &Path,
     alias: &str,
@@ -50,8 +52,7 @@ pub fn conflict_for<'a>(
 ) -> Option<(&'a str, &'a Path)> {
     registered
         .iter()
-        .filter(|(owner, _)| owner != alias)
-        .find(|(_, root)| overlaps(candidate, root))
+        .find(|(owner, root)| !(owner == alias && same(candidate, root)) && overlaps(candidate, root))
         .map(|(owner, root)| (owner.as_str(), root.as_path()))
 }
 
@@ -108,6 +109,22 @@ mod tests {
         let roots = roots();
         assert!(conflict_for(Path::new("/home/me/dev"), "personal", &roots).is_none());
         assert!(conflict_for(Path::new("/home/me/dev"), "work", &roots).is_some());
+    }
+
+    #[test]
+    fn nesting_within_the_same_account_is_rejected() {
+        let roots = roots();
+        let nested = PathBuf::from("/home/me/dev/project");
+        let parent = PathBuf::from("/home");
+
+        assert_eq!(
+            conflict_for(&nested, "personal", &roots).map(|(a, _)| a),
+            Some("personal")
+        );
+        assert_eq!(
+            conflict_for(&parent, "personal", &roots).map(|(a, _)| a),
+            Some("personal")
+        );
     }
 
     #[test]
