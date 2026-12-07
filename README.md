@@ -11,6 +11,7 @@ on the folder a repo lives in.
 - List configured accounts
 - Remove an account (cleans SSH config + git includes + keyfiles)
 - Test the SSH connection to GitHub for a given account
+- Migrate existing repos from HTTPS to SSH (scrollable guide, `↑`/`↓` to read)
 
 ## Build
 
