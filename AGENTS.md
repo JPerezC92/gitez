@@ -8,7 +8,7 @@
 
 ## Project
 
-`gitez` 0.1.0 — a Rust TUI (edition 2021, `ratatui` 0.29 / `crossterm` 0.28) that manages multiple GitHub accounts on one machine: it generates ed25519 SSH keys, writes `~/.ssh/config` host blocks, writes `~/.gitconfig-<alias>` files and `includeIf` conditions, and tests the SSH connection per account. Source layout: `src/git/`, `src/ssh/`, `src/ui/`, `src/tui.rs`, `src/app.rs`, `src/account.rs`, `src/main.rs`.
+`gitez` 0.1.0 — a Rust TUI (edition 2021, `ratatui` 0.29 / `crossterm` 0.28) that manages multiple GitHub accounts on one machine: it generates ed25519 SSH keys, writes `~/.ssh/config` host blocks, writes `~/.gitconfig-<alias>` files and `includeIf` conditions, tests the SSH connection per account, and binds each account to root folders by writing a managed `.envrc` for `direnv` plus a `gh` configuration directory. Source layout: `src/git/`, `src/ssh/`, `src/ui/`, `src/tui.rs`, `src/app.rs`, `src/account.rs`, `src/main.rs`, plus `src/direnv.rs`, `src/folders.rs`, `src/gh.rs` and `src/ui/folders.rs`.
 
 ## Complexity level (`C11`): L2
 
@@ -20,7 +20,7 @@ Two agents exist: **Cipher** (this runtime, primary execution) and **Herald** (`
 
 ## Environment and verified checks
 
-- Build: `cargo build --release` — verified, finished successfully. Rust unit tests: `cargo test` — verified 8 passed, 0 failed; they live under `src/` (currently `src/ui/add.rs`).
+- Build: `cargo build --release` — verified, finished successfully. Rust unit tests: `cargo test` — verified 29 passed, 0 failed; they live under `src/` as inline `#[cfg(test)]` modules (`src/ui/add.rs`, `src/git/config.rs`, `src/direnv.rs`, `src/folders.rs`).
 - The skill packages under `.agents/skills/` are distributed core content and keep the structure they ship with. They run on Node.js `>=24.12.0` with pnpm; a suite runs with `pnpm --dir .agents/skills/<skill> exec vitest run` — verified for `op-model`: 22 passed.
 - This repository contains no Python.
 

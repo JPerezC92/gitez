@@ -21,12 +21,12 @@ Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) 
 
 ## Tasks
 
-- T1 | S2 | inline (one pure module and its tests) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
-- T2 | S1, S5 | inline (block rendering and file writes in one module) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
-- T3 | S1, S2 | inline (wizard wiring) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
-- T4 | S3, S6 | inline (new screen and navigation) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
-- T5 | S4 | inline (removal ordering) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
-- T6 | S1, S2, S3, S4, S5, S6 | inline (tests and README ship with the slice) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T1 | S2 | inline (one pure module and its tests) — Cipher 🔓 (Lead Orchestrator) | done | commit: cbb407a7868a262068a628d53e6b511fb0b24451
+- T2 | S1, S5 | inline (block rendering and file writes in one module) — Cipher 🔓 (Lead Orchestrator) | done | commit: cbb407a7868a262068a628d53e6b511fb0b24451
+- T3 | S1, S2 | inline (wizard wiring) — Cipher 🔓 (Lead Orchestrator) | done | commit: cbb407a7868a262068a628d53e6b511fb0b24451
+- T4 | S3, S6 | inline (new screen and navigation) — Cipher 🔓 (Lead Orchestrator) | done | commit: cbb407a7868a262068a628d53e6b511fb0b24451
+- T5 | S4 | inline (removal ordering) — Cipher 🔓 (Lead Orchestrator) | done | commit: cbb407a7868a262068a628d53e6b511fb0b24451
+- T6 | S1, S2, S3, S4, S5, S6 | inline (tests and README ship with the slice) — Cipher 🔓 (Lead Orchestrator) | done | commit: cbb407a7868a262068a628d53e6b511fb0b24451
 
 ## Log
 
@@ -35,6 +35,13 @@ Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) 
 - L3 — Material decision: gitez generates files only. It never runs `direnv allow`, never logs in with `gh`, and never reports a directory environment as active.
 - L4 — Evidence gathered before implementation: `$HOME` in the bash that `direnv` uses resolves to `/c/Users/dexm7` on Windows, so `$HOME` alone would produce a POSIX path unusable by `gh.exe`; `$USERPROFILE` resolves to `C:\Users\dexm7`. The portable `if` form was evaluated in bash for both branches.
 - L5 — Constraint recorded: the Windows machine runs PowerShell 5.1, while the `direnv` PowerShell hook requires 7.2; the shell integration is therefore unavailable there and is not part of this change. The target platform is Linux.
+- L6 — Implementation: `src/folders.rs` owns the root rules, `src/direnv.rs` the managed `.envrc` block, `src/gh.rs` the configuration directory and `src/ui/folders.rs` the screen; `src/git/config.rs` gained block/folder read-write helpers, and `src/ui/add.rs`, `src/ui/list.rs`, `src/app.rs` and `src/ui/home.rs` were wired. Outcome: all six tasks delivered.
+- L7 — Verification: `cargo test` → 29 passed, 0 failed; `cargo build --release` → finished with no warnings; the generated block evaluated in bash yields `windows: C:\Users\dexm7/.config/gh-personal` and the `$HOME` branch otherwise. Evidence lives in the committed tests and this entry's commands.
+- L8 — Self-review (Mode A), not independent: found that re-adding an account collided with its own roots; fixed by scoping the conflict to other accounts (`folders::conflict_for`) with a regression test, and the checks were rerun.
+- L9 — Declared deviations: (a) tests stay as inline `#[cfg(test)]` modules, following the repository's existing pattern; `T10` requires a repository-root `tests/` tree and this crate is a binary whose units are private, so compliance needs a structural change outside this authorized slice; (b) the screen flows were reviewed statically because no interactive terminal exists in this environment, so S3 and S6 have no runtime observation.
+- L10 — Delivery: commit `cbb407a7868a262068a628d53e6b511fb0b24451` on `feat/folders/folder-scoped-identity`; local only, no push, no tag, no PR.
+- L11 — Documentation refreshed with the delivery: `AGENTS.md` corrected from "8 passed" to "29 passed" and its source-layout list extended with the new modules. The stale count is the concrete evidence that project prose drifts from the code; the L2 declaration in that file is the project's own selection, not a code-derived fact.
+- L12 — Blocked: the closure precondition is runtime verification of the folders screen (S3, S6) and of the add-account wiring (S1, S2) on a real terminal, which this environment cannot provide. Resolution owner: the user, by running `cargo run` on `feat/folders/folder-scoped-identity` and exercising Add account and Manage folders.
 
 Verbatim request and rule (material scope and acceptance):
 
