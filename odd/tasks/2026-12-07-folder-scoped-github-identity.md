@@ -1,0 +1,55 @@
+# Folder-scoped GitHub identity
+
+> **Status:** active
+> **Owner:** Cipher 🔓 (Lead Orchestrator)
+> **Created:** 2026-12-07
+> **Objective:** Bind each account to one or more root folders so git and `gh` select that account's identity there, with a screen to administer the roots.
+> **Branch:** feat/folders/folder-scoped-identity (local task branch off `main`; no push)
+> **Delivery:** local work-unit commits on `main`; no push, PR or tag authorized
+> **Runner:** `cargo test` and `cargo build --release`
+
+Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) before creating or maintaining this record. Its creation, delivery, change and closure procedures are canonical; this template illustrates their layout, not another policy definition.
+
+## Specs
+
+- S1 — Adding an account writes a gitez-managed `.envrc` block in every root folder that exports `GH_CONFIG_DIR` for that account, and creates the account's `gh` configuration directory. Acceptance: add an account with one root and read `<root>/.envrc`; the managed block is present and `~/.config/gh-<alias>` exists.
+- S2 — A root folder belongs to at most one account: a candidate equal to, containing, or contained in an existing root is rejected and nothing is written. Acceptance: add a root that nests inside an existing root; the operation reports the conflict and no file changes.
+- S3 — A folders screen lists accounts with their roots and each root's state, and adds or removes a root, applying the git conditional include and the `.envrc` block together. Acceptance: add a root from the screen; `~/.gitconfig` gains its `includeIf` block and `<root>/.envrc` gains the managed block.
+- S4 — Removing an account removes its managed `.envrc` blocks, deletes a `.envrc` only when no other content remains, and preserves the `gh` configuration directory. Acceptance: remove an account; its blocks are gone, an untouched `.envrc` keeps its other lines, and its `gh` configuration directory still exists.
+- S5 — The generated `.envrc` block resolves a usable path on Windows and on Unix, using `$USERPROFILE` when defined and `$HOME` otherwise. Acceptance: evaluate the generated block in bash with `USERPROFILE` set and unset; each yields a path below the corresponding home directory.
+- S6 — The folders screen shows the `direnv allow` command for each root and never reports the directory environment as active. Acceptance: open the screen for a root; it displays `direnv allow <root>` and makes no active/success claim.
+
+## Tasks
+
+- T1 | S2 | inline (one pure module and its tests) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T2 | S1, S5 | inline (block rendering and file writes in one module) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T3 | S1, S2 | inline (wizard wiring) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T4 | S3, S6 | inline (new screen and navigation) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T5 | S4 | inline (removal ordering) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+- T6 | S1, S2, S3, S4, S5, S6 | inline (tests and README ship with the slice) — Cipher 🔓 (Lead Orchestrator) | open | commit: pending
+
+## Log
+
+- L1 — Request: gitez binds accounts to work folders, but the `direnv` `.envrc` that points `gh` at each account's configuration is created by hand. Requested outcome: gitez generates it when a folder is associated, allows adding more folders, and offers a screen to administer folders. Authorization: implementation explicitly requested and classified non-small; delivery is local commits only.
+- L2 — Material correction: the artefact is `direnv`, not a "DIR-m" directory file; the existing example is `G:\projects-personal\.envrc`. Rule fixed by the user: one account per root, no nesting, and no second `.envrc` in the tree.
+- L3 — Material decision: gitez generates files only. It never runs `direnv allow`, never logs in with `gh`, and never reports a directory environment as active.
+- L4 — Evidence gathered before implementation: `$HOME` in the bash that `direnv` uses resolves to `/c/Users/dexm7` on Windows, so `$HOME` alone would produce a POSIX path unusable by `gh.exe`; `$USERPROFILE` resolves to `C:\Users\dexm7`. The portable `if` form was evaluated in bash for both branches.
+- L5 — Constraint recorded: the Windows machine runs PowerShell 5.1, while the `direnv` PowerShell hook requires 7.2; the shell integration is therefore unavailable there and is not part of this change. The target platform is Linux.
+
+Verbatim request and rule (material scope and acceptance):
+
+````text
+Necesito que los DIRM se creen también automáticamente al asociarlas a las carpetas donde funcionan las cuentas y también poder añadir más carpetas. No veo que haya una sección en donde se puedan administrar las carpetas, donde se van a usar las cuentas que se agregan.
+````
+
+````text
+Te acabo de decir que solo una cuenta por raíz, nada más.
+````
+
+````text
+tú solo genera los archivos y que el usuario habilite el permiso
+````
+
+````text
+¿Puedes comenzar con la implementación y asegurarte de que sea compatible con Linux, por favor?
+````

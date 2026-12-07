@@ -14,6 +14,7 @@ use crate::git::config as gitcfg;
 use crate::ssh::config as sshcfg;
 use crate::ssh::keygen;
 use crate::ui;
+use crate::{direnv, gh};
 
 struct KeyDetail {
     alias: String,
@@ -260,7 +261,14 @@ pub fn handle_key_remove(state: &mut ListState, code: KeyCode) -> Result<RemoveO
             } else {
                 let alias = state.aliases[state.cursor].clone();
                 match perform_remove(&alias) {
-                    Ok(()) => Ok(RemoveOutcome::Done(format!("Account '{alias}' removed."))),
+                    Ok(()) => {
+                        let kept = gh::config_dir(&alias)
+                            .map(|dir| format!(" gh config kept at {}.", dir.display()))
+                            .unwrap_or_default();
+                        Ok(RemoveOutcome::Done(format!(
+                            "Account '{alias}' removed.{kept}"
+                        )))
+                    }
                     Err(e) => {
                         state.error = Some(e.to_string());
                         state.confirm = false;
@@ -274,6 +282,8 @@ pub fn handle_key_remove(state: &mut ListState, code: KeyCode) -> Result<RemoveO
 }
 
 fn perform_remove(alias: &str) -> Result<()> {
+    // The folders live in the gitconfig block, so read them before it goes.
+    let folders = gitcfg::folders_for(alias).unwrap_or_default();
     if let Some(key_path) = sshcfg::key_path_for(alias)? {
         let _ = std::fs::remove_file(&key_path);
         let mut pub_path = key_path.clone();
@@ -283,5 +293,8 @@ fn perform_remove(alias: &str) -> Result<()> {
     }
     sshcfg::remove_account(alias)?;
     gitcfg::remove_account(alias)?;
+    for folder in folders {
+        let _ = direnv::remove(&folder, alias);
+    }
     Ok(())
 }

@@ -25,6 +25,7 @@ use crate::account::Account;
 use crate::git::config as gitcfg;
 use crate::ssh::{config as sshcfg, keygen};
 use crate::ui;
+use crate::{direnv, folders, gh};
 
 const FOLDER_PLACEHOLDER: &str = "e.g. /home/you/dev";
 
@@ -158,7 +159,7 @@ fn draw_description(f: &mut Frame, area: Rect, state: &AddState) {
         Step::Alias => "A short name to identify this GitHub account (e.g. 'work', 'personal').\nBecomes part of your SSH host alias: github.com-<alias>.",
         Step::Name => "Your full name as it will appear on every commit made with this account.\nThis sets git user.name in a dedicated config file.",
         Step::Email => "The email address linked to this GitHub account.\nUsed in commit metadata and embedded in the SSH public key.",
-        Step::Folder => "One or more directories where this account's repos will live.\nGit auto-applies this identity to any repo cloned inside these folders.",
+        Step::Folder => "Root folders where this account's repos live.\nA root belongs to one account only: roots cannot nest. gitez adds the git\ninclude, creates ~/.config/gh-<alias>, and writes a .envrc there for direnv.",
         Step::Review => "Review all settings before applying.\ngitez will generate an SSH keypair and update ~/.ssh/config and ~/.gitconfig.",
         Step::Done => "SSH key generated and GitHub config applied.\nAdd the public key to GitHub — the settings page should have opened automatically.",
     };
@@ -291,6 +292,9 @@ fn draw_review(f: &mut Frame, area: Rect, state: &AddState) {
             folder
         )));
     }
+    lines.push(Line::from(format!(
+        "  • Create ~/.config/gh-{alias} and a .envrc block in each folder"
+    )));
     lines.push(Line::from(""));
     lines.push(Line::from(vec![
         Span::styled("Name:  ", ui::dim()),
@@ -345,6 +349,17 @@ fn draw_done(f: &mut Frame, area: Rect, state: &AddState) {
         lines.push(Line::from(Span::styled("✓ Copied to clipboard!", ui::ok())));
     } else {
         lines.push(Line::from(Span::styled("Press 'c' to copy key to clipboard.", ui::dim())));
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        "Run this in each folder to activate it:",
+        ui::dim(),
+    )));
+    for folder in &state.folders {
+        lines.push(Line::from(Span::styled(
+            format!("  direnv allow {folder}"),
+            ui::accent(),
+        )));
     }
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
@@ -491,6 +506,11 @@ fn apply(state: &mut AddState) -> Result<String> {
     sshcfg::upsert_account(&account)?;
     gitcfg::upsert_account(&account)?;
 
+    gh::ensure_config_dir(&account.alias)?;
+    for folder in &account.folders {
+        direnv::upsert(folder, &account.alias)?;
+    }
+
     let pub_path = account.pub_key_path();
     keygen::read_public_key(&pub_path)
 }
@@ -516,6 +536,18 @@ fn validate(state: &AddState) -> Result<()> {
     }
     if state.folders.is_empty() {
         return Err(eyre!("At least one folder is required"));
+    }
+    let registered = gitcfg::registered_folders()?;
+    for folder in &state.folders {
+        let path = PathBuf::from(folder.trim());
+        if let Some((owner, other)) = folders::conflict_for(&path, alias, &registered) {
+            return Err(eyre!(
+                "'{}' overlaps '{}', which belongs to account '{}': a root folder belongs to one account",
+                path.display(),
+                other.display(),
+                owner
+            ));
+        }
     }
     Ok(())
 }

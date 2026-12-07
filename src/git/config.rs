@@ -71,18 +71,8 @@ pub fn upsert_account(account: &Account) -> Result<()> {
         fs::create_dir_all(folder)?;
     }
 
-    let mut main = read_gitconfig()?;
-    main = remove_block(&main, &account.alias);
-
-    let include_block = render_include_block(account);
-    if !main.is_empty() && !main.ends_with('\n') {
-        main.push('\n');
-    }
-    if !main.is_empty() {
-        main.push('\n');
-    }
-    main.push_str(&include_block);
-    write_gitconfig(&main)?;
+    let main = read_gitconfig()?;
+    write_gitconfig(&with_folders(&main, &account.alias, &account.folders))?;
     Ok(())
 }
 
@@ -97,6 +87,66 @@ pub fn remove_account(alias: &str) -> Result<()> {
     if per_path.exists() {
         fs::remove_file(per_path)?;
     }
+    Ok(())
+}
+
+/// Folders registered for `alias` in the main gitconfig.
+pub fn folders_for(alias: &str) -> Result<Vec<PathBuf>> {
+    Ok(folders_in_block(&read_gitconfig()?, alias))
+}
+
+/// Every managed account and its folders, in block order.
+pub fn list_managed_folders() -> Result<Vec<(String, Vec<PathBuf>)>> {
+    let main = read_gitconfig()?;
+    let mut accounts: Vec<(String, Vec<PathBuf>)> = Vec::new();
+    for line in main.lines() {
+        if let Some(rest) = line.trim_start().strip_prefix(BEGIN_PREFIX) {
+            let alias = rest.trim().to_string();
+            if accounts.iter().any(|(known, _)| known == &alias) {
+                continue;
+            }
+            let folders = folders_in_block(&main, &alias);
+            accounts.push((alias, folders));
+        }
+    }
+    Ok(accounts)
+}
+
+/// Registered roots flattened to `(alias, folder)` pairs, for conflict checks.
+pub fn registered_folders() -> Result<Vec<(String, PathBuf)>> {
+    Ok(list_managed_folders()?
+        .into_iter()
+        .flat_map(|(alias, folders)| {
+            folders
+                .into_iter()
+                .map(move |folder| (alias.clone(), folder))
+        })
+        .collect())
+}
+
+/// Create the folder and register it for `alias`.
+pub fn add_folder(alias: &str, folder: &Path) -> Result<()> {
+    fs::create_dir_all(folder)?;
+    let mut folders = folders_for(alias)?;
+    if folders.iter().any(|known| crate::folders::same(known, folder)) {
+        return Ok(());
+    }
+    folders.push(folder.to_path_buf());
+    write_folders(alias, &folders)
+}
+
+/// Drop a folder from `alias`, keeping the rest.
+pub fn remove_folder(alias: &str, folder: &Path) -> Result<()> {
+    let folders: Vec<PathBuf> = folders_for(alias)?
+        .into_iter()
+        .filter(|known| !crate::folders::same(known, folder))
+        .collect();
+    write_folders(alias, &folders)
+}
+
+fn write_folders(alias: &str, folders: &[PathBuf]) -> Result<()> {
+    let main = read_gitconfig()?;
+    write_gitconfig(&with_folders(&main, alias, folders))?;
     Ok(())
 }
 
@@ -120,17 +170,67 @@ fn write_per_account_file(account: &Account) -> Result<()> {
     Ok(())
 }
 
-fn render_include_block(account: &Account) -> String {
-    let include_target = format!("~/.gitconfig-{}", account.alias);
-    let mut block = format!("{BEGIN_PREFIX} {}\n", account.alias);
-    for folder in &account.folders {
+fn render_include_block_for(alias: &str, folders: &[PathBuf]) -> String {
+    let include_target = format!("~/.gitconfig-{alias}");
+    let mut block = format!("{BEGIN_PREFIX} {alias}\n");
+    for folder in folders {
         let folder_display = display_folder(folder);
         block.push_str(&format!(
             "[includeIf \"gitdir:{folder_display}\"]\n    path = {include_target}\n",
         ));
     }
-    block.push_str(&format!("{END_PREFIX} {}\n", account.alias));
+    block.push_str(&format!("{END_PREFIX} {alias}\n"));
     block
+}
+
+/// Replace the managed block of `alias` with one holding `folders`.
+fn with_folders(contents: &str, alias: &str, folders: &[PathBuf]) -> String {
+    let mut out = remove_block(contents, alias);
+    if folders.is_empty() {
+        return out;
+    }
+    if !out.is_empty() {
+        if !out.ends_with('\n') {
+            out.push('\n');
+        }
+        out.push('\n');
+    }
+    out.push_str(&render_include_block_for(alias, folders));
+    out
+}
+
+/// Folders named by the managed block of `alias`.
+fn folders_in_block(contents: &str, alias: &str) -> Vec<PathBuf> {
+    let mut in_block = false;
+    let mut folders = Vec::new();
+    for line in contents.lines() {
+        if !in_block && is_marker(line, BEGIN_PREFIX, alias) {
+            in_block = true;
+            continue;
+        }
+        if in_block && is_marker(line, END_PREFIX, alias) {
+            break;
+        }
+        if !in_block {
+            continue;
+        }
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("[includeIf \"gitdir:") {
+            let folder = rest.trim_end_matches("\"]");
+            folders.push(expand_folder(folder));
+        }
+    }
+    folders
+}
+
+/// Turn a `gitdir:` matcher back into an absolute path.
+fn expand_folder(text: &str) -> PathBuf {
+    if let Some(rest) = text.strip_prefix("~/") {
+        if let Some(home) = dirs::home_dir() {
+            return home.join(rest);
+        }
+    }
+    PathBuf::from(text)
 }
 
 /// Format a folder path for inclusion in a gitdir matcher: forward
@@ -144,16 +244,14 @@ fn display_folder(folder: &Path) -> String {
 }
 
 fn remove_block(contents: &str, alias: &str) -> String {
-    let begin = format!("{BEGIN_PREFIX} {alias}");
-    let end = format!("{END_PREFIX} {alias}");
     let mut out = String::new();
     let mut skipping = false;
     for line in contents.lines() {
-        if !skipping && line.trim_start().starts_with(&begin) {
+        if !skipping && is_marker(line, BEGIN_PREFIX, alias) {
             skipping = true;
             continue;
         }
-        if skipping && line.trim_start().starts_with(&end) {
+        if skipping && is_marker(line, END_PREFIX, alias) {
             skipping = false;
             continue;
         }
@@ -166,4 +264,66 @@ fn remove_block(contents: &str, alias: &str) -> String {
         out.pop();
     }
     out
+}
+
+/// True when the line is gitez's marker for exactly `alias`.
+fn is_marker(line: &str, prefix: &str, alias: &str) -> bool {
+    line.trim_start()
+        .strip_prefix(prefix)
+        .map(|rest| rest.trim() == alias)
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn block_round_trips_folder_names() {
+        let folders = vec![PathBuf::from("/srv/work"), PathBuf::from("/srv/lab")];
+        let block = render_include_block_for("work", &folders);
+        assert!(block.contains("[includeIf \"gitdir:/srv/work/\"]"));
+        assert!(block.contains("path = ~/.gitconfig-work"));
+        assert_eq!(folders_in_block(&block, "work"), folders);
+    }
+
+    #[test]
+    fn with_folders_replaces_only_its_own_block() {
+        let base = with_folders("", "work", &[PathBuf::from("/srv/work")]);
+        let both = with_folders(&base, "personal", &[PathBuf::from("/home/me/dev")]);
+        let only_personal = with_folders(&both, "work", &[]);
+
+        assert!(!only_personal.contains("gitdir:/srv/work/"));
+        assert!(only_personal.contains("gitdir:/home/me/dev/"));
+        assert_eq!(folders_in_block(&only_personal, "personal").len(), 1);
+    }
+
+    #[test]
+    fn folders_in_block_ignores_other_accounts() {
+        let contents = with_folders(
+            &with_folders("", "work", &[PathBuf::from("/srv/work")]),
+            "personal",
+            &[PathBuf::from("/home/me/dev")],
+        );
+        assert_eq!(
+            folders_in_block(&contents, "work"),
+            vec![PathBuf::from("/srv/work")]
+        );
+    }
+
+    #[test]
+    fn empty_folders_remove_the_block() {
+        let contents = with_folders("", "work", &[PathBuf::from("/srv/work")]);
+        assert!(with_folders(&contents, "work", &[]).is_empty());
+    }
+
+    #[test]
+    fn marker_match_is_exact() {
+        let contents = with_folders("", "personal-work", &[PathBuf::from("/srv/a")]);
+        let updated = with_folders(&contents, "personal", &[PathBuf::from("/srv/b")]);
+        assert_eq!(
+            folders_in_block(&updated, "personal-work"),
+            vec![PathBuf::from("/srv/a")]
+        );
+    }
 }

@@ -10,7 +10,7 @@ use ratatui::{
 };
 
 use crate::app::Screen;
-use crate::ui::{self, add::AddState, list::ListState, migrate::MigrateState, test::TestState};
+use crate::ui::{self, add::AddState, folders::FoldersState, list::ListState, migrate::MigrateState, test::TestState};
 
 const ITEMS: &[(&str, &str)] = &[
     ("Add account", "Create a new SSH key and configure a GitHub identity"),
@@ -18,6 +18,7 @@ const ITEMS: &[(&str, &str)] = &[
     ("Remove account", "Delete an account's keys and config"),
     ("Test connection", "Verify SSH auth to GitHub for an account"),
     ("Migrate HTTPS → SSH", "Guide to switching existing repos from HTTPS to SSH"),
+    ("Manage folders", "Add or remove the root folders of an account"),
     ("Quit", "Exit gitez"),
 ];
 
@@ -127,7 +128,8 @@ pub fn handle_key(state: &mut HomeState, code: KeyCode) -> Option<Screen> {
                 2 => Some(Screen::Remove(ListState::new())),
                 3 => Some(Screen::Test(TestState::new())),
                 4 => Some(Screen::Migrate(MigrateState::new())),
-                5 => Some(Screen::Quit),
+                5 => Some(Screen::Folders(FoldersState::new())),
+                6 => Some(Screen::Quit),
                 _ => None,
             };
         }

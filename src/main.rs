@@ -1,5 +1,8 @@
 mod account;
 mod app;
+mod direnv;
+mod folders;
+mod gh;
 mod git;
 mod ssh;
 mod tui;
