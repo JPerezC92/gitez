@@ -10,10 +10,6 @@
 
 `gitez` 0.1.0 — a Rust TUI (edition 2021, `ratatui` 0.29 / `crossterm` 0.28) that manages multiple GitHub accounts on one machine: it generates ed25519 SSH keys, writes `~/.ssh/config` host blocks, writes `~/.gitconfig-<alias>` files and `includeIf` conditions, tests the SSH connection per account, and binds each account to root folders by writing a managed `.envrc` for `direnv` plus a `gh` configuration directory. Source layout: `src/git/`, `src/ssh/`, `src/ui/`, `src/tui.rs`, `src/app.rs`, `src/account.rs`, `src/main.rs`, plus `src/direnv.rs`, `src/folders.rs`, `src/gh.rs` and `src/ui/folders.rs`.
 
-## Complexity level (`C11`): L2
-
-The crate is **L2**. It carries several cooperating responsibilities — Git configuration, SSH key generation and SSH configuration, the account model, terminal handling and the screens — split into responsibility-named modules for practical reasons, with no layer tree. The excluded obligations for L2 and the fallback for a stack with no guide are stated in `C11` and in `.aicore/core/architecture/README.md`; the core ships no Rust implementation or testing guide, so uncovered concerns follow the agnostic contract (`C`/`T` rules) and the applicable shapes directly.
-
 ## Roster
 
 Two agents exist: **Cipher** (this runtime, primary execution) and **Herald** (`.opencode/agents/herald.md`, Release Manager and sole Git/GitHub executor). The specialist review procedures are skills — `code-review`, `dependency-review`, `visual-review` — not separate agents.

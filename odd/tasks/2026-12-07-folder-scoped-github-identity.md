@@ -40,8 +40,9 @@ Load and read the `odd-workflow` skill (`.agents/skills/odd-workflow/SKILL.md`) 
 - L8 — Self-review (Mode A), not independent: found that re-adding an account collided with its own roots; fixed by scoping the conflict to other accounts (`folders::conflict_for`) with a regression test, and the checks were rerun.
 - L9 — Declared deviations: (a) tests stay as inline `#[cfg(test)]` modules, following the repository's existing pattern; `T10` requires a repository-root `tests/` tree and this crate is a binary whose units are private, so compliance needs a structural change outside this authorized slice; (b) the screen flows were reviewed statically because no interactive terminal exists in this environment, so S3 and S6 have no runtime observation.
 - L10 — Delivery: commit `cbb407a7868a262068a628d53e6b511fb0b24451` on `feat/folders/folder-scoped-identity`; local only, no push, no tag, no PR.
-- L11 — Documentation refreshed with the delivery: `AGENTS.md` corrected from "8 passed" to "29 passed" and its source-layout list extended with the new modules. The stale count is the concrete evidence that project prose drifts from the code; the L2 declaration in that file is the project's own selection, not a code-derived fact.
-- L12 — Blocked: the closure precondition is runtime verification of the folders screen (S3, S6) and of the add-account wiring (S1, S2) on a real terminal, which this environment cannot provide. Resolution owner: the user, by running `cargo run` on `feat/folders/folder-scoped-identity` and exercising Add account and Manage folders.
+- L11 — Documentation refreshed with the delivery: `AGENTS.md` corrected from "8 passed" to "29 passed" and its source-layout list extended with the new modules. The stale count is the concrete evidence that project prose drifts from the code.
+- L12 — Project instruction corrected: `AGENTS.md` no longer declares an architecture complexity level. Decision by the user: the level is analysed from current evidence on each change, because a level recorded in prose goes stale. The current analysis lives here instead: modules are named by responsibility with no layer tree; the one-account-per-root rule is written once in `src/folders.rs` and shared by three entry points, which matches the `C11` trigger "a business rule that must hold across more than one entry point"; that evidence is genuine but marginal, so the lower level applies with this reason recorded and the analysis is repeated whenever the structure changes.
+- L13 — Blocked: the closure precondition is runtime verification of the folders screen (S3, S6) and of the add-account wiring (S1, S2) on a real terminal, which this environment cannot provide. Resolution owner: the user, by running `cargo run` on `feat/folders/folder-scoped-identity` and exercising Add account and Manage folders.
 
 Verbatim request and rule (material scope and acceptance):
 
@@ -59,4 +60,8 @@ tú solo genera los archivos y que el usuario habilite el permiso
 
 ````text
 ¿Puedes comenzar con la implementación y asegurarte de que sea compatible con Linux, por favor?
+````
+
+````text
+Por favor, elimina la línea que indicaba L2. El agents no debería definir eso. Tú lo deberías analizar. Cualquier documentación acerca de eso va a quedar siempre obsoleta.
 ````
