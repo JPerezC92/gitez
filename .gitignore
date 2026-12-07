@@ -1,6 +1,5 @@
 node_modules/
 /target
-Cargo.lock
 .opencode/magic-context/
 __pycache__/
 output/
