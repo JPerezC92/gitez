@@ -49,7 +49,10 @@ pub fn per_account_path(alias: &str) -> Result<PathBuf> {
 }
 
 fn read_gitconfig() -> Result<String> {
-    let path = gitconfig_path()?;
+    read_at(&gitconfig_path()?)
+}
+
+fn read_at(path: &Path) -> Result<String> {
     if !path.exists() {
         return Ok(String::new());
     }
@@ -127,26 +130,37 @@ pub fn registered_folders() -> Result<Vec<(String, PathBuf)>> {
 /// Create the folder and register it for `alias`.
 pub fn add_folder(alias: &str, folder: &Path) -> Result<()> {
     fs::create_dir_all(folder)?;
-    let mut folders = folders_for(alias)?;
-    if folders.iter().any(|known| crate::folders::same(known, folder)) {
-        return Ok(());
-    }
-    folders.push(folder.to_path_buf());
-    write_folders(alias, &folders)
+    add_folder_in(&gitconfig_path()?, alias, folder)
 }
 
 /// Drop a folder from `alias`, keeping the rest.
 pub fn remove_folder(alias: &str, folder: &Path) -> Result<()> {
-    let folders: Vec<PathBuf> = folders_for(alias)?
+    remove_folder_in(&gitconfig_path()?, alias, folder)
+}
+
+fn add_folder_in(path: &Path, alias: &str, folder: &Path) -> Result<()> {
+    let mut folders = folders_in_block(&read_at(path)?, alias);
+    if folders
+        .iter()
+        .any(|known| crate::folders::same(known, folder))
+    {
+        return Ok(());
+    }
+    folders.push(folder.to_path_buf());
+    write_folders_in(path, alias, &folders)
+}
+
+fn remove_folder_in(path: &Path, alias: &str, folder: &Path) -> Result<()> {
+    let folders: Vec<PathBuf> = folders_in_block(&read_at(path)?, alias)
         .into_iter()
         .filter(|known| !crate::folders::same(known, folder))
         .collect();
-    write_folders(alias, &folders)
+    write_folders_in(path, alias, &folders)
 }
 
-fn write_folders(alias: &str, folders: &[PathBuf]) -> Result<()> {
-    let main = read_gitconfig()?;
-    write_gitconfig(&with_folders(&main, alias, folders))?;
+fn write_folders_in(path: &Path, alias: &str, folders: &[PathBuf]) -> Result<()> {
+    let contents = read_at(path)?;
+    fs::write(path, with_folders(&contents, alias, folders))?;
     Ok(())
 }
 
@@ -325,5 +339,37 @@ mod tests {
             folders_in_block(&updated, "personal-work"),
             vec![PathBuf::from("/srv/a")]
         );
+    }
+
+    #[test]
+    fn add_and_remove_folder_on_disk() {
+        let path = std::env::temp_dir().join(format!("gitez-gitconfig-{}", std::process::id()));
+        let _ = fs::remove_file(&path);
+        fs::write(&path, with_folders("", "work", &[PathBuf::from("/srv/work")])).unwrap();
+
+        add_folder_in(&path, "personal", Path::new("/home/me/dev")).unwrap();
+        add_folder_in(&path, "personal", Path::new("/home/me/dev/")).unwrap();
+
+        let contents = fs::read_to_string(&path).unwrap();
+        assert_eq!(
+            folders_in_block(&contents, "personal"),
+            vec![PathBuf::from("/home/me/dev")]
+        );
+        assert_eq!(
+            folders_in_block(&contents, "work"),
+            vec![PathBuf::from("/srv/work")]
+        );
+
+        add_folder_in(&path, "personal", Path::new("/home/me/lab")).unwrap();
+        remove_folder_in(&path, "personal", Path::new("/home/me/dev")).unwrap();
+
+        let contents = fs::read_to_string(&path).unwrap();
+        assert_eq!(
+            folders_in_block(&contents, "personal"),
+            vec![PathBuf::from("/home/me/lab")]
+        );
+        assert_eq!(folders_in_block(&contents, "work").len(), 1);
+
+        let _ = fs::remove_file(&path);
     }
 }
