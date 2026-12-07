@@ -8,10 +8,11 @@ use ratatui::Frame;
 
 use crate::tui::Tui;
 use crate::ui::add::AddState;
+use crate::ui::folders::FoldersState;
 use crate::ui::list::ListState;
 use crate::ui::migrate::MigrateState;
 use crate::ui::test::TestState;
-use crate::ui::{add, home, list, migrate, test};
+use crate::ui::{add, folders, home, list, migrate, test};
 
 /// Which screen we're currently on.
 // The Add wizard holds four tui-textarea inputs (~2KB); boxing the variant would
@@ -25,6 +26,7 @@ pub enum Screen {
     Remove(ListState),
     Test(TestState),
     Migrate(MigrateState),
+    Folders(FoldersState),
     Quit,
 }
 
@@ -70,6 +72,7 @@ impl App {
             Screen::Remove(state) => list::draw(f, state, true),
             Screen::Test(state) => test::draw(f, state),
             Screen::Migrate(state) => migrate::draw(f, state),
+            Screen::Folders(state) => folders::draw(f, state),
             Screen::Quit => {}
         }
     }
@@ -112,6 +115,11 @@ impl App {
             }
             Screen::Migrate(state) => {
                 if migrate::handle_key(state, key.code) {
+                    self.screen = Screen::Home(home::HomeState::new());
+                }
+            }
+            Screen::Folders(state) => {
+                if folders::handle_key(state, key)? {
                     self.screen = Screen::Home(home::HomeState::new());
                 }
             }

@@ -1,4 +1,5 @@
 pub mod add;
+pub mod folders;
 pub mod home;
 pub mod list;
 pub mod migrate;
